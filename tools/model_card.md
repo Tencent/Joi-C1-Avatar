@@ -10,8 +10,8 @@ tags:
 - lip-sync
 ---
 
-<h1 align="center"><a href="https://joi.qq.com/"><img src="./joi-avatar.webp" width="100%" alt="JOI Avatar — illustrated digital human and voice waveform"></a></h1>
-<p align="center"><strong>Real-time, audio-driven avatars</strong></p>
+<p align="center"><a href="https://joi.qq.com/"><img src="./joi-avatar.webp" width="100%" alt="JOI C1-Avatar — digital human and voice waveform"></a></p>
+<h1 align="center">JOI C1-Avatar: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence</h1>
 <p align="center">
   <a href="https://joi.qq.com/">Project page</a> ·
   <a href="https://joi.qq.com/#demos">Video gallery</a> ·

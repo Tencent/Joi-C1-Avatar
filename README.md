@@ -1,5 +1,5 @@
-<h1 align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="JOI Avatar — illustrated digital human and voice waveform"></a></h1>
-<h3 align="center">Real-time, audio-driven avatars</h3>
+<p align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="JOI C1-Avatar — digital human and voice waveform"></a></p>
+<h1 align="center">JOI C1-Avatar: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence</h1>
 
 <p align="center">
   <a href="https://github.com/Tencent/Joi-C1-Avatar/stargazers"><img src="https://img.shields.io/github/stars/Tencent/Joi-C1-Avatar?style=flat&amp;logo=github&amp;label=Stars&amp;color=1F2328" alt="GitHub stars"></a>

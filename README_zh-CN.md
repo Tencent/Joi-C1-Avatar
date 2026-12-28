@@ -1,5 +1,5 @@
-<h1 align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="JOI Avatar · 数字人与声波主题插画"></a></h1>
-<h3 align="center">实时语音驱动数字人</h3>
+<p align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="JOI C1-Avatar · 数字人与声波主题头图"></a></p>
+<h1 align="center">JOI C1-Avatar：实时因果流式数字人生成与全双工交互智能</h1>
 
 <p align="center">
   <a href="https://github.com/Tencent/Joi-C1-Avatar/stargazers"><img src="https://img.shields.io/github/stars/Tencent/Joi-C1-Avatar?style=flat&amp;logo=github&amp;label=Stars&amp;color=1F2328" alt="GitHub stars"></a>
