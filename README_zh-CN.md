@@ -24,31 +24,31 @@
 
 | 版本 | 显卡配置 | 分辨率 | 生成速度 | 获取方式 |
 | --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50 系（≥ 16 GB）<br>1 × RTX 5090 | **360p → 540p**<br>**360p → 720p** | 实时（**29 fps**）<br>实时（**25 fps**） | 本仓库开源 |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 | **360p → 540p** | 实时（**29 fps**） | 本仓库开源 |
 | **Joi C1-Avatar**（标准版） | 1 × H800 / H100 / H200 | **360p → 720p**（需搭配 Joi-Refiner） | 实时（**25 fps**） | 即将开源 |
 | **Joi C1-Avatar Pro** | 云端服务 | 高清 | 实时 | 即将推出 |
 
 <p align="center"><a href="https://joi.qq.com/#tiers"><b>▶ 点击链接查看更多可视化结果（joi.qq.com/#tiers）↗</b></a></p>
 
 <p align="center">
-  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro（1080p）· Standard（1080p）· 5090 Turbo（720p）· 4090 Turbo（540p）风格化形象同屏对比"></a>
+  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro（1080p）· Standard（1080p）· 4090 Turbo（540p）风格化形象同屏对比"></a>
 </p>
 
 <p align="center">
-  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_realistic.webp" width="90%" alt="Pro（1080p）· Standard（1080p）· 5090 Turbo（720p）· 4090 Turbo（540p）歌唱舞台同屏对比"></a>
+  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_realistic.webp" width="90%" alt="Pro（1080p）· Standard（1080p）· 4090 Turbo（540p）歌唱舞台同屏对比"></a>
 </p>
 
 <details>
 <summary><b>展开全部 6 条精选多档对比直链</b></summary>
 
-| 样片 | 画幅 | Pro (1080p) | Standard (1080p) | 5090 Turbo (720p) | 4090 Turbo (540p) |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| 星星眼 · 捧脸惊叹 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_5090.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_4090.mp4) |
-| 小恶魔角 · 蝙蝠翅膀 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_5090.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_4090.mp4) |
-| 眨眼挥爪 · 粉色爱心 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_5090.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_4090.mp4) |
-| 歌唱舞台 · 节拍口型 | 16:9 | [▶ 观看](https://joi.qq.com/assets/gallery/G_singing_06_1080p.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_singing_06_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_singing_06_5090.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_singing_06_4090.mp4) |
-| 情绪表达 · 细腻微表情 | 16:9 | [▶ 观看](https://joi.qq.com/assets/gallery/G_emotion_01_1080p.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_emotion_01_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_emotion_01_5090.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_emotion_01_4090.mp4) |
-| 电影对白 · 光影质感 | 16:9 | [▶ 观看](https://joi.qq.com/assets/gallery/G_open_film_06_1080p.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_open_film_06_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_open_film_06_5090.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_open_film_06_4090.mp4) |
+| 样片 | 画幅 | Pro (1080p) | Standard (1080p) | 4090 Turbo (540p) |
+| --- | :---: | :---: | :---: | :---: |
+| 星星眼 · 捧脸惊叹 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_4090.mp4) |
+| 小恶魔角 · 蝙蝠翅膀 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_4090.mp4) |
+| 眨眼挥爪 · 粉色爱心 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_4090.mp4) |
+| 歌唱舞台 · 节拍口型 | 16:9 | [▶ 观看](https://joi.qq.com/assets/gallery/G_singing_06_1080p.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_singing_06_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_singing_06_4090.mp4) |
+| 情绪表达 · 细腻微表情 | 16:9 | [▶ 观看](https://joi.qq.com/assets/gallery/G_emotion_01_1080p.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_emotion_01_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_emotion_01_4090.mp4) |
+| 电影对白 · 光影质感 | 16:9 | [▶ 观看](https://joi.qq.com/assets/gallery/G_open_film_06_1080p.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_open_film_06_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/G_open_film_06_4090.mp4) |
 
 </details>
 

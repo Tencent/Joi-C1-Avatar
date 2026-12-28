@@ -24,31 +24,31 @@ Give **Joi Avatar** a portrait and a voice recording. Generate a lip-synced MP4,
 
 | Model | GPU configuration | Resolution | Generation speed | Availability |
 | --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50-series (≥ 16 GB)<br>1 × RTX 5090 | **360p → 540p**<br>**360p → 720p** | Real-time (**29 fps**)<br>Real-time (**25 fps**) | Open-source (this repo) |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 | **360p → 540p** | Real-time (**29 fps**) | Open-source (this repo) |
 | **Joi C1-Avatar** (Standard) | 1 × H800 / H100 / H200 | **360p → 720p** (requires Joi-Refiner) | Real-time (**25 fps**) | Coming soon |
 | **Joi C1-Avatar Pro** | Cloud service | High-definition | Real-time | Coming soon |
 
 <p align="center"><a href="https://joi.qq.com/#tiers"><b>▶ Click here for more visual results (joi.qq.com/#tiers) ↗</b></a></p>
 
 <p align="center">
-  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 5090 Turbo (720p) · 4090 Turbo (540p) — Stylized avatar comparison"></a>
+  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 4090 Turbo (540p) — Stylized avatar comparison"></a>
 </p>
 
 <p align="center">
-  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_realistic.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 5090 Turbo (720p) · 4090 Turbo (540p) — Live stage singing comparison"></a>
+  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_realistic.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 4090 Turbo (540p) — Live stage singing comparison"></a>
 </p>
 
 <details>
 <summary><b>Direct links to all 6 curated multi-tier clips</b></summary>
 
-| Clip | Aspect | Pro (1080p) | Standard (1080p) | 5090 Turbo (720p) | 4090 Turbo (540p) |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| Star Eyes · Surprised Hanfu | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_5090.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_4090.mp4) |
-| Imp Horns · Bat Wings Catgirl | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_5090.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_4090.mp4) |
-| Wink & Paw Wave · Puppy | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_5090.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_4090.mp4) |
-| Live Stage Singing | 16:9 | [▶ Watch](https://joi.qq.com/assets/gallery/G_singing_06_1080p.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_singing_06_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_singing_06_5090.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_singing_06_4090.mp4) |
-| Expressive Close-Up | 16:9 | [▶ Watch](https://joi.qq.com/assets/gallery/G_emotion_01_1080p.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_emotion_01_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_emotion_01_5090.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_emotion_01_4090.mp4) |
-| Cinematic Dialogue | 16:9 | [▶ Watch](https://joi.qq.com/assets/gallery/G_open_film_06_1080p.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_open_film_06_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_open_film_06_5090.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_open_film_06_4090.mp4) |
+| Clip | Aspect | Pro (1080p) | Standard (1080p) | 4090 Turbo (540p) |
+| --- | :---: | :---: | :---: | :---: |
+| Star Eyes · Surprised Hanfu | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_4090.mp4) |
+| Imp Horns · Bat Wings Catgirl | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_4090.mp4) |
+| Wink & Paw Wave · Puppy | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/puppy_05_hearts_wink_4090.mp4) |
+| Live Stage Singing | 16:9 | [▶ Watch](https://joi.qq.com/assets/gallery/G_singing_06_1080p.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_singing_06_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_singing_06_4090.mp4) |
+| Expressive Close-Up | 16:9 | [▶ Watch](https://joi.qq.com/assets/gallery/G_emotion_01_1080p.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_emotion_01_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_emotion_01_4090.mp4) |
+| Cinematic Dialogue | 16:9 | [▶ Watch](https://joi.qq.com/assets/gallery/G_open_film_06_1080p.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_open_film_06_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/G_open_film_06_4090.mp4) |
 
 </details>
 

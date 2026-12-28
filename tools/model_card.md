@@ -31,7 +31,7 @@ This repository hosts the **Joi C1-Avatar Turbo** inference weights for **RTX 40
 
 | Model | GPU configuration | Resolution | Generation speed | Availability |
 | --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50-series (≥ 16 GB)<br>1 × RTX 5090 | **360p → 540p**<br>**360p → 720p** | Real-time (**29 fps**)<br>Real-time (**25 fps**) | Open-source (this repo) |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 | **360p → 540p** | Real-time (**29 fps**) | Open-source (this repo) |
 | **Joi C1-Avatar** (Standard) | 1 × H800 / H100 / H200 | **360p → 720p** (requires Joi-Refiner) | Real-time (**25 fps**) | Coming soon |
 | **Joi C1-Avatar Pro** | Cloud service | High-definition | Real-time | Coming soon |
 
