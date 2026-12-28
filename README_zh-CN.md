@@ -1,5 +1,5 @@
 <p align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="Joi C1-Avatar · 数字人与声波主题头图"></a></p>
-<h1 align="center">Joi C1-Avatar：实时因果流式数字人生成与全双工交互智能</h1>
+<h1 align="center">Joi C1-Avatar：单张消费级显卡实时流式数字人</h1>
 
 <p align="center">
   <a href="https://github.com/Tencent/Joi-C1-Avatar/stargazers"><img src="https://img.shields.io/github/stars/Tencent/Joi-C1-Avatar?style=flat&amp;logo=github&amp;label=Stars&amp;color=1F2328" alt="GitHub stars"></a>
@@ -24,7 +24,7 @@
 
 | 版本 | 显卡配置 | 分辨率 | 生成速度 | 获取方式 |
 | --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 | **360p → 540p** | 实时（**29 fps**） | 本仓库开源 |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50 系（≥ 16 GB） | **360p → 540p** | 实时（**29 fps**） | 本仓库开源 |
 | **Joi C1-Avatar**（标准版） | 1 × H800 / H100 / H200 | **360p → 720p**（需搭配 Joi-Refiner） | 实时（**25 fps**） | 即将开源 |
 | **Joi C1-Avatar Pro** | 云端服务 | 高清 | 实时 | 即将推出 |
 

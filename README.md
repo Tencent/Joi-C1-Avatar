@@ -1,5 +1,5 @@
 <p align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="Joi C1-Avatar — digital human and voice waveform"></a></p>
-<h1 align="center">Joi C1-Avatar: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence</h1>
+<h1 align="center">Joi C1-Avatar: Real-Time Streaming Avatars on a Single Consumer GPU</h1>
 
 <p align="center">
   <a href="https://github.com/Tencent/Joi-C1-Avatar/stargazers"><img src="https://img.shields.io/github/stars/Tencent/Joi-C1-Avatar?style=flat&amp;logo=github&amp;label=Stars&amp;color=1F2328" alt="GitHub stars"></a>
@@ -24,7 +24,7 @@ Give **Joi Avatar** a portrait and a voice recording. Generate a lip-synced MP4,
 
 | Model | GPU configuration | Resolution | Generation speed | Availability |
 | --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 | **360p → 540p** | Real-time (**29 fps**) | Open-source (this repo) |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50-series (≥ 16 GB) | **360p → 540p** | Real-time (**29 fps**) | Open-source (this repo) |
 | **Joi C1-Avatar** (Standard) | 1 × H800 / H100 / H200 | **360p → 720p** (requires Joi-Refiner) | Real-time (**25 fps**) | Coming soon |
 | **Joi C1-Avatar Pro** | Cloud service | High-definition | Real-time | Coming soon |
 
