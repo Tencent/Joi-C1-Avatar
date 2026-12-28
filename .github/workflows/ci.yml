@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile-check Python sources
+        run: |
+          python - <<'PY'
+          import py_compile, subprocess
+          files = subprocess.check_output(["git", "ls-files", "*.py"]).decode().splitlines()
+          for path in files:
+              py_compile.compile(path, doraise=True)
+          print(f"Compiled {len(files)} Python files cleanly.")
+          PY
+
+      - name: Validate manifest and markdown relative links
+        run: |
+          python - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+
+          manifest = json.loads(Path("scripts/turbo_assets.json").read_text(encoding="utf-8"))
+          assert "core" in manifest and "vae" in manifest and "qwen" in manifest
+          for group, entries in manifest.items():
+              for rel, (size, sha) in entries.items():
+                  assert size > 0 and re.fullmatch(r"[0-9a-f]{64}", sha), (group, rel)
+
+          link_re = re.compile(r'(?:!?\[[^\]]*\]\(([^)]+)\)|(?:href|src)="([^"]+)")')
+          broken = []
+          for rel in subprocess.check_output(["git", "ls-files", "*.md"]).decode().splitlines():
+              p = Path(rel)
+              for m in link_re.finditer(p.read_text(encoding="utf-8")):
+                  url = (m.group(1) or m.group(2)).strip()
+                  if url.startswith(("http://", "https://", "mailto:", "#", "ws://", "wss://")):
+                      continue
+                  target = url.split("#", 1)[0]
+                  if not target:
+                      continue
+                  if rel == "tools/model_card.md" and target in ("./joi-avatar.webp", "./manifest.json", "./LICENSE", "./NOTICE"):
+                      continue
+                  if not (p.parent / target).resolve().exists():
+                      broken.append((rel, url))
+          assert not broken, f"Broken markdown links: {broken}"
+          print("Manifest and all markdown relative links verified.")
+          PY
+
+      - name: Run CPU-only stdlib unit tests
+        run: |
+          python -m unittest \
+            tests.test_weight_sources.PublicSources.test_default_joi_source_supplies_turbo \
+            tests.test_weight_sources.PublicSources.test_turbo_uses_packed_h3_checkpoint_and_finetuned_taeh3 \
+            tests.test_weight_sources.PublicSources.test_source_routing \
+            tests.test_weight_sources.PublicSources.test_original_h3_layout_is_preserved \
+            tests.test_weight_sources.PublicSources.test_upstream_only_without_joi_or_cuda \
+            tests.test_weight_sources.PublicSources.test_legacy_taeh3_detection_and_auto_upgrade \
+            tests.test_weight_sources.PublicSources.test_hf_mirror_fallback_and_windowsapps_detection \
+            tests.test_weight_sources.PublicSources.test_bundle_paths_uses_sibling_model_root \
+            tests.test_weight_sources.PublicSources.test_stage_excludes_unrelated_files_and_rejects_corruption \
+            tests.test_studio.Launcher.test_schedule_matches_calibration \
+            tests.test_studio.Launcher.test_custom_source_requires_pinned_revision \
+            tests.test_studio.Launcher.test_reject_sample_path

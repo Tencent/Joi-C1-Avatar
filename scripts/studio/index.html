@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JOI Avatar Studio</title><link rel="stylesheet" href="./studio.css"><link rel="icon" href="data:,"></head>
+<body>
+<header><div class="bar"><div class="brand"><b>JOI</b> Avatar Studio</div>
+<nav><span class="chip" data-i18n="nav_clip">单次生成</span><a href="./live" data-i18n="nav_live" data-i18n-title="nav_live_title" title="需手动开始，持续占用显卡">连续推理 ↗</a></nav>
+<button id="lang" class="quiet" type="button" title="Switch language / 切换语言">EN</button>
+<button id="status" class="quiet" type="button"><i></i><span id="connection">连接本机</span></button></div></header>
+<main>
+<div class="intro"><div><p class="overline">JOI C1-AVATAR　 /　 TURBO</p><h1 data-i18n="hero_title">制作数字人视频</h1></div>
+<p data-i18n="hero_sub">本机处理 · 24 FPS 播放 · 生成完成后释放显存</p></div>
+<div class="layout">
+<section class="panel form">
+<div class="switch"><button id="demo" aria-pressed="true" data-i18n="tab_demo">缓存样例</button><button id="upload" aria-pressed="false" data-i18n="tab_upload">上传素材</button></div>
+<div id="preset"><h2 data-i18n="choose_case">选择样例</h2><div id="cases"></div><p class="note" data-i18n="demo_note">样例缓存单独提供，无需安装 Qwen。使用 Turbo 权重时，请选择“上传素材”。</p></div>
+<div hidden id="custom">
+<label for="image" data-i18n="lbl_image">人物参考图</label>
+<label class="file" for="image"><span id="filename">选择 JPG、PNG 或 WebP</span><strong data-i18n="browse">浏览</strong><input type="file" id="image" accept="image/png,image/jpeg,image/webp"></label>
+<label for="audio"><span data-i18n="lbl_audio">语音</span> <small data-i18n="optional">可选</small></label>
+<label class="file" for="audio"><span id="audioname">无语音时生成静音视频</span><strong data-i18n="browse">浏览</strong><input type="file" id="audio" accept="audio/*"></label>
+<div id="durationrow"><label for="duration" data-i18n="lbl_duration">静音时长</label><select id="duration"><option value="3" data-i18n="dur_3">3 秒</option><option value="5" selected data-i18n="dur_5">5 秒</option><option value="10" data-i18n="dur_10">10 秒</option></select></div>
+<div hidden id="audioBox"><audio id="sound" controls></audio><button id="clear" class="quiet" data-i18n="remove">移除</button></div>
+<label for="prompt"><span data-i18n="lbl_prompt">动作与表情</span> <small data-i18n="optional">可选</small></label>
+<textarea id="prompt" rows="2" maxlength="600" placeholder="例如，面向镜头自然地说话，轻轻点头。"></textarea>
+<p class="note" data-i18n="upload_note">只使用你有权使用的素材。原文件、条件缓存和结果保存在本机 outputs 目录。</p></div>
+<hr>
+<label for="profile" data-i18n="lbl_profile">推理模式</label>
+<select id="profile"><option value="sr528" selected data-i18n="opt_sr528">极致加速 · 540p 轻量超分 (352p → QuickSRNet 1.5×，默认)</option><option value="h3only352" data-i18n="opt_352">原生直出 · H3 352p（无超分）</option><option value="recavsr720" data-i18n="opt_recavsr720">RTX 5090 720p · 完整44L + ReCaVSR-150 (INT8+Wavelet-EMA)</option></select>
+<p id="profileHint" class="note"></p>
+<button id="generate" class="primary" disabled><span data-i18n="btn_generate">生成视频</span> <span>→</span></button>
+</section>
+<div class="result">
+<section class="panel output">
+<div class="previewTitle"><h2 id="resultTitle">参考图预览</h2><span id="spec">960 × 528</span></div>
+<div id="screen">
+<div id="placeholder"><div class="wave" aria-hidden="true"></div><span id="placeholderText">选择参考图后在这里预览</span></div>
+<img id="picture" alt="Portrait preview" hidden><video id="movie" controls playsinline preload="metadata" hidden></video>
+<span id="marker" data-i18n="marker_ref">参考图</span>
+</div>
+<div class="state"><div><b id="stage">检查运行环境</b><p id="detail" aria-live="polite"></p></div><span id="timer"></span></div>
+<div id="files" hidden><a id="download" download data-i18n="dl_mp4">下载 MP4 ↓</a><a id="report" target="_blank" rel="noopener" data-i18n="view_report">性能报告 ↗</a><a id="log" target="_blank" rel="noopener" data-i18n="view_log">日志 ↗</a></div>
+<div id="metrics"><div><span data-i18n="m_fps">生成速度</span> <b id="fps">—</b></div><div><span data-i18n="m_vram">推理显存峰值</span> <b id="vram">—</b></div><div><span data-i18n="m_util">GPU 利用率</span> <b id="util">—</b></div><div><span data-i18n="m_warm">预热耗时</span> <b id="warm">—</b></div></div>
+</section>
+<details id="checks" class="panel"><summary><span data-i18n="env_weights">环境与权重</span> <span id="badge"></span></summary>
+<div id="list"></div><p class="note" id="advice"></p>
+<div class="actions"><button id="verify" data-i18n="btn_verify">校验文件</button><button id="install" data-i18n="btn_install">准备缺失权重</button><button id="refresh" data-i18n="btn_refresh">重新检查</button></div></details>
+</div>
+</div>
+<footer>Powered by MiniMax H3　·　<a href="./license" target="_blank" rel="noopener" data-i18n="lic_h3">H3 模型许可</a> · <a href="./license/code" target="_blank" rel="noopener" data-i18n="lic_code">JOI 代码许可</a>　<span data-i18n="local_only">仅本机访问</span></footer>
+</main>
+<script src="./fast_upload.js"></script><script src="./studio.js"></script></body></html>

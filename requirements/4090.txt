@@ -1,0 +1,3 @@
+# RTX 4090 Turbo. For the exact CUDA stack, use the setup skill.
+-r turbo.txt
+comfy-kitchen==0.2.43

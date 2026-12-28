@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Joi Avatar</title>
+  <link rel="stylesheet" href="static/avatar.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>Joi Avatar</h1>
+    </div>
+    <span id="status" class="status-pill" role="status">未连接</span>
+  </header>
+  <main>
+    <section class="stage-card" aria-label="对话">
+      <div class="stage-wrap">
+        <img id="poster" class="poster" alt="首帧预览" hidden>
+        <video id="video" playsinline aria-label="数字人音画"></video>
+      </div>
+      <div class="controls">
+        <button id="start" class="primary">连接</button>
+        <button id="mic" disabled>开启麦克风</button>
+        <button id="listen" disabled>开始播放</button>
+        <button id="interrupt" disabled>打断</button>
+        <button id="stop" class="danger" disabled>断开</button>
+      </div>
+      <div id="transcript" role="log" aria-live="polite"></div>
+      <form id="chat">
+        <label class="sr-only" for="text">文字输入</label>
+        <input id="text" maxlength="3000" autocomplete="off" placeholder="也可以直接输入文字…" required>
+        <button id="submit" class="primary" disabled>发送</button>
+      </form>
+    </section>
+    <aside>
+      <details id="setup-panel" class="card">
+        <summary>
+          <span>启动前配置</span>
+          <span id="setup-badge" class="badge">加载中…</span>
+        </summary>
+        <div class="setup-body">
+          <div class="frame-picker">
+            <img id="frame-thumb" alt="当前首帧" hidden>
+            <div class="frame-actions">
+              <input id="frame-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <button id="frame-upload" type="button">更换首帧图</button>
+              <button id="frame-reset" type="button" hidden>恢复默认</button>
+            </div>
+          </div>
+          <form id="settings-form" class="settings-form">
+            <label for="api-key">DeepSeek API Key <small id="key-state"></small></label>
+            <input id="api-key" type="password" autocomplete="off" placeholder="输入 sk-...（保存一次长期生效）">
+            <label for="voice-select">音色</label>
+            <select id="voice-select">
+              <option value="stella">Stella（女声）</option>
+              <option value="tide">Tide（男声）</option>
+            </select>
+            <label for="h3-url">H3 服务地址（可选覆盖）</label>
+            <input id="h3-url" type="text" autocomplete="off" placeholder="ws://host:port/v1/realtime/video">
+            <button id="save-settings" class="primary" type="submit">保存配置</button>
+          </form>
+        </div>
+      </details>
+      <div class="card">
+        <h2>后台任务</h2>
+        <p id="empty" class="muted">暂无任务</p>
+        <div id="tasks"></div>
+      </div>
+      <details class="card">
+        <summary>长期记忆</summary>
+        <form id="memory" class="memory-form">
+          <label for="fact">只保存你主动添加的内容</label>
+          <div class="row">
+            <input id="fact" maxlength="1000" placeholder="输入一条偏好或背景…" required>
+            <button class="primary">保存</button>
+          </div>
+        </form>
+        <div id="memories"></div>
+      </details>
+    </aside>
+  </main>
+  <script type="module" src="static/avatar.js"></script>
+</body>
+</html>

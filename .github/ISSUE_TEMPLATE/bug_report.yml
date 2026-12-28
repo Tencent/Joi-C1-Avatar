@@ -1,0 +1,62 @@
+name: Bug Report
+description: Report a bug, setup issue, or runtime error in JOI C1-Avatar
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please include your GPU, driver/CUDA version, and `bootstrap.py plan` output so we can reproduce quickly.
+        **Never paste API keys, Hugging Face tokens, or private media.**
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the bug and expected behavior.
+      placeholder: e.g. Running `python run.py infer` on RTX 5080 16 GB failed with ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, flags, or API/WebSocket calls.
+      placeholder: |
+        1. python skills/setup-joi-avatar-turbo/scripts/bootstrap.py verify --scope upload
+        2. python run.py infer --image ... --audio ...
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Hardware & OS
+      description: GPU model + VRAM, system RAM, OS, Python version, NVIDIA driver / CUDA version.
+      placeholder: "RTX 4090 (24 GB) / 64 GB RAM / Ubuntu 22.04 / Python 3.11.9 / Driver 570.xx (CUDA 12.8)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Inference CLI (`run.py infer`)
+        - Studio / Live Web UI (`run.py serve`)
+        - Real-time WebSocket (`/v1/realtime/video`)
+        - Setup / Asset verification (`bootstrap.py` / `run.py assets`)
+        - DSH Voice Assistant Plugin (`assistant/`)
+        - Documentation / Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error logs & `bootstrap.py plan` output
+      description: Paste full traceback and the JSON output of `python skills/setup-joi-avatar-turbo/scripts/bootstrap.py plan --scope upload` (redact any personal paths or secrets).
+      render: text
+    validations:
+      required: false

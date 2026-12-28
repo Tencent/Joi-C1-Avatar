@@ -1,0 +1,5 @@
+*.bat text eol=crlf
+*.sh text eol=lf
+# Keep the upstream agreement byte-identical in Windows and Linux model packages.
+licenses/MiniMax-H3.txt -text whitespace=-blank-at-eol
+licenses/MiniMax-H3-NOTICE.txt -text

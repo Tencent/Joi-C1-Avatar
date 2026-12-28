@@ -1,0 +1,324 @@
+{
+  "core": {
+    "weights/turbo/avatar.pt": [
+      10446482325,
+      "2d9daef98002540a7ea51df72ded537d71f210c076adcf9ccd66bb34efb2ca89"
+    ],
+    "weights/taeh3.safetensors": [
+      22709752,
+      "69a18eaa7bc31d8e5178ddae3e068cf4be7d80d52d7400dba65104c3d1435ac4"
+    ],
+    "weights/quicksrnet_small_1.5x.safetensors": [
+      92140,
+      "54ef7ae3228bebcb949d0dc5a6e0bf2a6b8258269c09d700a6b4ed7a034b156e"
+    ]
+  },
+  "recavsr720": {
+    "weights/recavsr_720p/transformer.safetensors": [
+      10603673624,
+      "6cac1c0e9512db889890ce75783b7d2b8df4e6057c37bbe4a4a217f75bb1e9fa"
+    ],
+    "weights/recavsr_720p/flashdecoder.safetensors": [
+      228723776,
+      "f4feb3e7b0b65f98e15bb709a1ba28dfaada7c06bf7fc0ce4cdbcb58803034e8"
+    ],
+    "weights/recavsr_720p/prompt.safetensors": [
+      4194392,
+      "325ee3b5ec7d8bd43bc7ab186be5272dec0877c04e7c01a46fd0893260c9c6a5"
+    ],
+    "weights/recavsr_720p/model_config.json": [
+      1145,
+      "0b4bd69d5b05304861559cdcd079a3b0e6f72c295ab88d16293d612900d9c9bf"
+    ],
+    "weights/recavsr_720p/vae_config.json": [
+      1599,
+      "c50287da17bf094fbd67c328970725c43913ec7467affc055621cf235de48ee2"
+    ],
+    "weights/recavsr_720p/flashdecoder_config.json": [
+      88,
+      "d89abe4c6b223d9a71fb975ac0037ef0bd792515f666a17446d8b92f9f42068c"
+    ]
+  },
+  "samples": {
+    "cache/validation/sample-00000001.pt": [
+      60226237,
+      "08fe2789d276d2955e4b10a658cfed28fd049fe1566e29212cef89f6c53bb527"
+    ],
+    "cache/validation/sample-00000004.pt": [
+      50983150,
+      "67809f3b9720d31d6fb41d3775fd3d418e0c97406ecf32a430c458ea6f771a3a"
+    ],
+    "cache/validation/sample-00000009.pt": [
+      35190126,
+      "87a9dd4f12907e72cf08075340c74e0a37727683c405f612c56d3840308a98f8"
+    ],
+    "cache/validation/sample-00000012.pt": [
+      62287178,
+      "9c6591ff8fa11817a681641c201c0296e44a19c14f1b8b9a959ec0cc14ba6615"
+    ]
+  },
+  "vae": {
+    "models/MiniMax-H3/audio_vae/config.json": [
+      2271,
+      "9a3c645ff892b376c6f5f4c8685964cd75474731af594ff058492a0000caabb6"
+    ],
+    "models/MiniMax-H3/audio_vae/diffusion_pytorch_model.safetensors": [
+      605429340,
+      "52c59e67ba8de5477c81bfbced0327aabf500f1bfdeefd5ee754529241cb26cb"
+    ],
+    "models/MiniMax-H3/vae/config.json": [
+      2011,
+      "78f67deec3d63aae807f2bfe7154bc1e26f6372cb20b63265fcbae1b62bb5745"
+    ],
+    "models/MiniMax-H3/vae/diffusion_pytorch_model-00001-of-00003.safetensors": [
+      5061033024,
+      "72f4c6be84ac0674f27398cde991dd9d719762f3952c4921aa66b2ce542f6374"
+    ],
+    "models/MiniMax-H3/vae/diffusion_pytorch_model-00002-of-00003.safetensors": [
+      4955986528,
+      "2e05e8bc23fa4071043e17fd242be8acd0685e781a43987432b2eae925be4198"
+    ],
+    "models/MiniMax-H3/vae/diffusion_pytorch_model-00003-of-00003.safetensors": [
+      398539336,
+      "c05d6ac4b1a33de372799d708531da6320f6a3ce6d1ce6d895e770988e004a39"
+    ],
+    "models/MiniMax-H3/vae/diffusion_pytorch_model.safetensors.index.json": [
+      74228,
+      "15f6d44553c3c616b0dc999920aa784f92ecee7e4201f1f99ac405cfbf3061ca"
+    ]
+  },
+  "gguf": {
+    "models/Qwen3-VL-32B-Instruct-Q4_K_M.gguf": [
+      19762151200,
+      "92d605566f8661b296251c535ed028ecf81c32e14e06948a3d8bef829e96a804"
+    ]
+  },
+  "qwen": {
+    "models/qwen_text_encoder/model.visual.safetensors": [
+      1190572912,
+      "ed6dd8c7e2c9a5e34aa6ee874922682133c68ccec21dd08f75bba2bb89860480"
+    ],
+    "models/qwen_text_encoder/preprocessor_config.json": [
+      390,
+      "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+    ],
+    "models/qwen_text_encoder/tokenizer.json": [
+      7032403,
+      "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7"
+    ],
+    "models/qwen_text_encoder/tokenizer_config.json": [
+      11003,
+      "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68"
+    ],
+    "models/qwen_text_encoder/video_preprocessor_config.json": [
+      385,
+      "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13"
+    ]
+  },
+  "layers": {
+    "models/qwen_text_encoder/llm_layers/embed_tokens.safetensors": [
+      1555824728,
+      "d2684f9f964c230651455940b5ff99516b19b184d045380842a9d9a49e501d8b"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_00.safetensors": [
+      975197744,
+      "c09db9c447c8ede9c7318018d480362dd7ac8e713701610d5cdd546e1adfff5d"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_01.safetensors": [
+      975197744,
+      "cccf17eb83eca9967472138a1185db7fb08dcb9254db14499216ce8a8d057e35"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_02.safetensors": [
+      975197744,
+      "24eb8486d62498394184875dc82e94a117a0d9ae147d52a37cd714c65931241f"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_03.safetensors": [
+      975197744,
+      "a1c158a910b4512e53f6f7deaad697f45ea8f25a2b20907d192564a301b913a6"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_04.safetensors": [
+      975197744,
+      "cfadbba2f7f9f6b5028723e9a815b957f8dbe26a8aea6748fa07b426bcd4201d"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_05.safetensors": [
+      975197744,
+      "a63286344c77d787da1c79b400a55cea648cfe5a176625829ad1ef31db40a41b"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_06.safetensors": [
+      975197744,
+      "fc28d576a216b715c9b90cf5cdde5156f3b8997299e4f21955e5c5e1d8f58e26"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_07.safetensors": [
+      975197744,
+      "0a669b17e013d6ccccba28ad72d4821b48ab67ce4406f41dbe2822ab82b8c5aa"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_08.safetensors": [
+      975197744,
+      "e530e6f09ee7958fd04a147104195fbaf0540f84714dd88e479de9df912b4f16"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_09.safetensors": [
+      975197744,
+      "3570dad666073ff20720c68b935f3fa3847c58a713ab6732becb3a9bf199a4a4"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_10.safetensors": [
+      975197744,
+      "85caa4050e07bfe07e472a0aa53572d0dca2bf4b8cc629e203edae4b71505c51"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_11.safetensors": [
+      975197744,
+      "0354bf1b8f122bd5b4d069cc3215f79a32f724fc5491b50f2564bac43aefb8c6"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_12.safetensors": [
+      975197744,
+      "e61b03473013e5e67c5ba8c4180f140e0116fccc4aa9c25825eaad38c6cb1cb5"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_13.safetensors": [
+      975197744,
+      "ad408b5f512a45b1b70c6ac675d9fde6c6eefc52f3b3631ac677ef9ef7bf4737"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_14.safetensors": [
+      975197744,
+      "880d961b6509ae794eb6287d4c7cd7e98b3860a24eb50c538e3daf95d0571236"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_15.safetensors": [
+      975197744,
+      "22c4df08a1ed54aec12cd932e31ea53dcff76e7772533a2db9513dcdf63f6314"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_16.safetensors": [
+      975197744,
+      "0beb67a8d9a732c3f1ed4832d28f68b39ebe43d519007bf09c8fd812ea16af8d"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_17.safetensors": [
+      975197744,
+      "4299d8d2736138aeb3ef066fc034bdb7cadf509eeef22df65b0eb7a7838211e7"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_18.safetensors": [
+      975197744,
+      "c5e26fa302aba1608726989522f3f2bd307a705353d73939188ac9c4fc19f2f9"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_19.safetensors": [
+      975197744,
+      "b08d2445235924c5b96df7b9a12c4815ff4c082b98d2d41933ca38a8c3c6e50c"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_20.safetensors": [
+      975197744,
+      "a81c1ecec1c6911bf0353abb3f0c858d7e06f5d5e10fdcadc932edaebf030ddd"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_21.safetensors": [
+      975197744,
+      "dce642d1d68f0ecfb5c6809382a733e7f202a7a3364e4945859ab91d7455f90b"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_22.safetensors": [
+      975197744,
+      "1c97ae434379e7fcecd9fb8c036434a68f347106f2595ea945f288f3b3d96601"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_23.safetensors": [
+      975197744,
+      "04ddb4ce9bbd377889ade864651136d0a14abd355f024906984b062354b2503b"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_24.safetensors": [
+      975197744,
+      "e45f1d3e5b88f6efbe0340a0929ff0e644e5dbd03b3fbfe8c84afcab3277b551"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_25.safetensors": [
+      975197744,
+      "b58122723e8db90cc22c35b01c0e26ff0f1d0c916ff8287b589a49b60304f0c2"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_26.safetensors": [
+      975197744,
+      "ce13e6ecbe16c6d6a40b35776fcf11c4d5b73ff96f2caf178ab667e3d14d3515"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_27.safetensors": [
+      975197744,
+      "5e4574ab6de6de8e25b55ffa2495dfcb03ffad96ddc0867124aa67605b536a57"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_28.safetensors": [
+      975197744,
+      "61309b658317cf9552e02d35778eb0a9256ffd87f25ebadeab101fb761878a1b"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_29.safetensors": [
+      975197744,
+      "f6e20f3281f4537284f5ca452a659a153759938f5b68cfbb9685bde1802d91ba"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_30.safetensors": [
+      975197744,
+      "380106482279fc56e27d86866de50718c950070fcc37b34bd15e4ca4cfbf809d"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_31.safetensors": [
+      975197744,
+      "38ff4de1993fa151c0d8116249e1425888a23c56cc2f7877c4df01fe1352826f"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_32.safetensors": [
+      975197744,
+      "5dc6085efca546e7497d98e3b361e6cd4ccf919f3d73967fc3e0491ccd0b2a49"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_33.safetensors": [
+      975197744,
+      "be422516febed93f56a6297db7d8c772c8fc12318918a24b1f2986a99d6a52b9"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_34.safetensors": [
+      975197744,
+      "b0071cdd59b6354ac112b4afd49f21ffbe37318bb5721550f5039504ef1548bf"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_35.safetensors": [
+      975197744,
+      "2217a55ce8370a04e3d5b991253ea1b526043f70c42cf764d0b3c12afe65670b"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_36.safetensors": [
+      975197744,
+      "2b8f347cff5f0bc1176aef8b9ee5dab348231c0fa35177c0f9712bc16804a08f"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_37.safetensors": [
+      975197744,
+      "b80cef580142ae05c99e7a840e70361cd6cabec45cabcbf445a9f47412921804"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_38.safetensors": [
+      975197744,
+      "6df852425785813df4afede73ffc1280ec03f8548120162bf85fd3b286e7170e"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_39.safetensors": [
+      975197744,
+      "c0375c4745548498d042445e3277050875f26a5414eb67c19738e86edb517a5a"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_40.safetensors": [
+      975197744,
+      "80f370cf97ec1ac473cfe5cd447b8a9af1ee22c679a2923ffe44c6ffdec3e4b1"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_41.safetensors": [
+      975197744,
+      "3149e58e75c27c40548234fe09a957e0070a5911e9e1959bfc6fae481731423f"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_42.safetensors": [
+      975197744,
+      "565f08c9fafedadb86043fd73b9896e1fd2c14a0c6210d374b33e03e7152b890"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_43.safetensors": [
+      975197744,
+      "525907bd7fadca7a6daa89187d95a80dc656025737d2e24e9050dcbe56c98108"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_44.safetensors": [
+      975197744,
+      "ca1675af9ecd6e70061fc393250884ccce12555502c33ed932bb1079d644a670"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_45.safetensors": [
+      975197744,
+      "caf3e919588fcd3158fe51cdf80c161532305c8515cd6e49da045f2ac11ae464"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_46.safetensors": [
+      975197744,
+      "4b08fdbd7f56cc38352c497650b87061e29e8bcc9d04db5046d984e79a91cefb"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_47.safetensors": [
+      975197744,
+      "40f2e41c2f9b6936933fa41383ec7486f731f23308b46755e126f55f0fab7046"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_48.safetensors": [
+      975197744,
+      "a6018ea73ca88dba0e2b7c68831f9f7389d67811621a84de923026a532757d72"
+    ],
+    "models/qwen_text_encoder/llm_layers/layer_49.safetensors": [
+      975197744,
+      "9f0a1ff67a344a887589967296187ba3b8cb15cb77e4e27aba27d9ac32a6a5d3"
+    ]
+  }
+}

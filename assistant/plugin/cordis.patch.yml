@@ -1,0 +1,4 @@
+- insert:
+    - id: joi-avatar
+      name: joi-avatar-dsh
+      config: {}
