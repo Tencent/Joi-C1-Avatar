@@ -1,4 +1,4 @@
-"""Eight-lane binary chunked upload (WebSocket + HTTP fallback) for JOI Studio."""
+"""Eight-lane binary chunked upload (WebSocket + HTTP fallback) for Joi Studio."""
 from __future__ import annotations
 
 import asyncio

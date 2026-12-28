@@ -1,4 +1,4 @@
-# JOI Avatar local API
+# Joi Avatar local API
 
 Start with `python run.py serve --port 8834` from an activated environment (defaults to `--profile sr528` 540p via 352p → QuickSRNet 1.5×; pass `--profile h3only352` / `--realtime 352` for native 352p, or `--profile recavsr720` / `--realtime 720` on **RTX 5090 32 GB** for real-time 720p via Full-44L H3 + TAEH3 + ReCaVSR-5B W8A8 INT8-ConvRot + Wavelet-EMA). The same port serves both HTTP (`http://127.0.0.1:8834`) and real-time WebSocket (`ws://127.0.0.1:8834/v1/realtime/video`). By default the server binds to loopback, checks Host/Origin, and has no remote authentication. Pass `--host 0.0.0.0` only on a trusted LAN when connecting from a remote DSH Desktop client; startup prints both loopback and LAN WebSocket URLs.
 
@@ -6,7 +6,7 @@ The [setup skill](../skills/setup-joi-avatar-turbo/SKILL.md) can start the studi
 
 ## Generate an MP4
 
-A cached demo needs a separately obtained sample. For the default JOI C1-Avatar Turbo package, [prepare the upstream components](weights.md) and use the custom portrait example below. The following Python example uses only the standard library.
+A cached demo needs a separately obtained sample. For the default Joi C1-Avatar Turbo package, [prepare the upstream components](weights.md) and use the custom portrait example below. The following Python example uses only the standard library.
 
 ```python
 import json

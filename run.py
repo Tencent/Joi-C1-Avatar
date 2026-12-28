@@ -1,4 +1,4 @@
-"""JOI Avatar on one GPU. The default Turbo 352p profile (h3only352) targets RTX 4090."""
+"""Joi Avatar on one GPU. The default Turbo 352p profile (h3only352) targets RTX 4090."""
 
 import argparse
 import importlib

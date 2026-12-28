@@ -1,4 +1,4 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
 """FP8 storage with a single shared BF16 staging area for FlashAttention."""
 
 import triton

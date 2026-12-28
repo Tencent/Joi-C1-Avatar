@@ -1,4 +1,4 @@
 interface:
-  display_name: "JOI Avatar DSH Plugin Setup"
+  display_name: "Joi Avatar DSH Plugin Setup"
   short_description: "一键安装、配置并诊断 DSH 桌面语音数字人助手插件与本地 CPU 桥接服务"
-  default_prompt: "使用 $setup-joi-avatar-dsh 检查环境并一键安装 JOI Avatar DSH 语音数字人插件，完成后引导我在 DSH Desktop 中启用。"
+  default_prompt: "使用 $setup-joi-avatar-dsh 检查环境并一键安装 Joi Avatar DSH 语音数字人插件，完成后引导我在 DSH Desktop 中启用。"

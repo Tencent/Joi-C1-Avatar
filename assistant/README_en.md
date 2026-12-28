@@ -1,4 +1,4 @@
-# JOI Avatar DSH Voice Digital Human Assistant
+# Joi Avatar DSH Voice Digital Human Assistant
 
 **English** · [简体中文](README.md)
 
@@ -16,7 +16,7 @@ A lightweight **CPU-only** voice-driven digital human assistant plugin and local
   - Pure keyboard+mouse dual-mode **macOS & Windows** controller aligned with **[MiG-NJU/MiniSkydive](https://github.com/MiG-NJU/MiniSkydive)**: `[MODE: FAST_ACTION]` (no thinking, strict 1-action-per-step) + `[MODE: LOW_THINK_REFLECT]` (JSON visual verification & cycle detection) sharing an **Append-Only Prefix Cache** history, pixel-coordinate red-crosshair landing calibration, native Quartz (macOS) & DPI-aware Win32 `SendInput` / `KEYEVENTF_UNICODE` (Windows) injection, push-to-steer voice correction (muted by default during GUI runs), and instant physical `Esc` stop.
 - **End-to-end diagnostics**: `assistant/.joi-data/avatar.log` records transcripts, replies, motion cues, initial prompts, `prompt_updates`, `input.ready`, and `prompt.applied`.
 
-> This directory is a pure-CPU client/bridge layer and does **not** require PyTorch or CUDA locally. It connects over WebSocket to a running JOI Avatar / H3 real-time video service (`ws://<host>:<port>/v1/realtime/video`).
+> This directory is a pure-CPU client/bridge layer and does **not** require PyTorch or CUDA locally. It connects over WebSocket to a running Joi Avatar / H3 real-time video service (`ws://<host>:<port>/v1/realtime/video`).
 
 ---
 
@@ -105,7 +105,7 @@ Configure in `assistant/.env` (see [`.env.example`](.env.example)) or via host e
 
 | Variable | Description |
 | --- | --- |
-| `H3_WS_URL` | Optional; JOI Avatar / H3 real-time WebSocket URL (e.g. `ws://127.0.0.1:8834/v1/realtime/video`; leave blank to run in zero-GPU audio-only TTS mode). |
+| `H3_WS_URL` | Optional; Joi Avatar / H3 real-time WebSocket URL (e.g. `ws://127.0.0.1:8834/v1/realtime/video`; leave blank to run in zero-GPU audio-only TTS mode). |
 | `AVATAR_MODE` | Presentation mode: `auto` (default: video when H3 is ready, else audio-only) / `video` / `audio` (audio-only TTS, no GPU required). |
 | `DEEPSEEK_API_KEY` | DeepSeek API key; recommended to enter directly in the mini window (saved with `0600` permissions in `.joi-data/deepseek.key`) or place in a `chmod 600` file pointed to by `DEEPSEEK_API_KEY_FILE` (default `~/.deepseek_api_key`). |
 | `H3_FIRST_FRAME` / `H3_PROMPT_FILE` | Optional static first-frame portrait and opening prompt file path. |

@@ -1,4 +1,4 @@
-# Modified for JOI Avatar. Real-time single-GPU WebSocket streaming with splice + DIS fallback.
+# Modified for Joi Avatar. Real-time single-GPU WebSocket streaming with splice + DIS fallback.
 """Real-time WebSocket endpoint (/v1/realtime/video) compatible with H3 / DSH clients."""
 
 from __future__ import annotations
@@ -385,7 +385,7 @@ class RealtimeMuxer:
             },
         )
         self._ctx_ptr = _avformat_ctx_ptr(self._container) if self._flush_fns else None
-        self._container.metadata["comment"] = "AI-generated video | JOI Avatar | Powered by MiniMax H3"
+        self._container.metadata["comment"] = "AI-generated video | Joi Avatar | Powered by MiniMax H3"
         codec_pref = os.getenv("JOI_VIDEO_CODEC", "x264").strip().lower()
         use_nvenc = codec_pref in ("nvenc", "h264_nvenc")
         keyint = 34 if self._flush_fns else 16

@@ -1,7 +1,7 @@
-# Modified for JOI Avatar. Single-GPU s300 inference and local streaming.
+# Modified for Joi Avatar. Single-GPU s300 inference and local streaming.
 """One set of sampler settings for the CLI, local server and live sessions.
 
-Profiles follow the JOI C1-Avatar Turbo 44-layer H3 LipSync s300 backbone (short side = 352):
+Profiles follow the Joi C1-Avatar Turbo 44-layer H3 LipSync s300 backbone (short side = 352):
   sr528      default, 540p class: H3 352p + lightweight Qualcomm QuickSRNet_Small 1.5x
              (BSD-3) -> 960x528 / 528x960 / 528x528 (29 FPS steady on RTX 4090)
   h3only352  optional H3 native 352p (640x352 / 352x640 / 352x352, no super-resolution)

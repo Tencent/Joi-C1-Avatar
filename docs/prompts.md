@@ -1,10 +1,10 @@
-# JOI C1-Avatar Turbo Prompt Guide · 实测有效提示词指南
+# Joi C1-Avatar Turbo Prompt Guide · 实测有效提示词指南
 
 [English](../README.md) · [简体中文](../README_zh-CN.md) · [Weight guide](weights.md) · [Local API](service.md)
 
-The prompts below are distilled from **151 real test runs** on **JOI C1-Avatar Turbo** (`sr528` 540p + JOI H3-fine-tuned TAEH3, covering silent 5 s clips and 7 s speech-driven clips across photorealistic portraits, 3D/stylized characters, and cartoon pets). Every example listed here was verified to produce reliable motion, stable identity, and clean lip-sync.
+The prompts below are distilled from **151 real test runs** on **Joi C1-Avatar Turbo** (`sr528` 540p + Joi H3-fine-tuned TAEH3, covering silent 5 s clips and 7 s speech-driven clips across photorealistic portraits, 3D/stylized characters, and cartoon pets). Every example listed here was verified to produce reliable motion, stable identity, and clean lip-sync.
 
-以下提示词整理自 **JOI C1-Avatar Turbo**（默认 `sr528` 540p + JOI H3 微调版 TAEH3）的 **151 组实测**（涵盖无声 5 秒与带语音 7 秒片段，覆盖写实人像、3D/卡通角色与宠物），仅保留实测表现稳定、动作可读、人像与口型自然的提示词，可直接复制到 `run.py infer --prompt`、Studio、Live 或实时 WebSocket `prompt.update` 中使用。
+以下提示词整理自 **Joi C1-Avatar Turbo**（默认 `sr528` 540p + Joi H3 微调版 TAEH3）的 **151 组实测**（涵盖无声 5 秒与带语音 7 秒片段，覆盖写实人像、3D/卡通角色与宠物），仅保留实测表现稳定、动作可读、人像与口型自然的提示词，可直接复制到 `run.py infer --prompt`、Studio、Live 或实时 WebSocket `prompt.update` 中使用。
 
 ---
 

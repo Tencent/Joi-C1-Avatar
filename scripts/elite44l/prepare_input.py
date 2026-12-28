@@ -1,4 +1,4 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
 """Build a cache/validation-style sample from an uploaded image, optional prompt and audio.
 
 The H3 runtime consumes pre-encoded conditions. The image is required; prompt and

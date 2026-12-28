@@ -1,5 +1,5 @@
 # Adapted from kopperx/ReCaVSR (Apache License 2.0).
-# Modified by Tencent / JOI Avatar (Copyright (c) Tencent, Apache License 2.0)
+# Modified by Tencent / Joi Avatar (Copyright (c) Tencent, Apache License 2.0)
 # to add causal Wavelet-EMA temporal smoothing.
 """Streaming RGB color matching utilities for super-resolution output.
 

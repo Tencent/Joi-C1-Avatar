@@ -1,4 +1,4 @@
-"""Offline contract tests for public downloads and the minimal JOI release."""
+"""Offline contract tests for public downloads and the minimal Joi release."""
 
 import hashlib
 import json
@@ -80,7 +80,7 @@ class PublicSources(unittest.TestCase):
 
     def test_source_routing(self):
         with (
-            patch.object(assets, "model_source", side_effect=AssertionError("unexpected JOI download")),
+            patch.object(assets, "model_source", side_effect=AssertionError("unexpected Joi download")),
             patch.object(assets, "download", return_value=Path("downloaded")) as download,
             patch.object(assets, "install") as install,
         ):
@@ -422,7 +422,7 @@ class PublicSources(unittest.TestCase):
             extract_quicksrnet_state_dict,
         )
 
-        # QuickSRNet is a third-party BSD-3 upstream asset and must NOT be staged into JOI's HF release.
+        # QuickSRNet is a third-party BSD-3 upstream asset and must NOT be staged into Joi's HF release.
         self.assertFalse(assets.joi_asset(assets.QUICKSR_NAME))
         self.assertNotIn(assets.QUICKSR_NAME, stage_weights.release_files(["04"]))
 

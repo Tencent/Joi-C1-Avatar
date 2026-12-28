@@ -1,6 +1,6 @@
-# JOI Avatar DSH Plugin (`joi-avatar-dsh`)
+# Joi Avatar DSH Plugin (`joi-avatar-dsh`)
 
-DeepSeek Harness (DSH Desktop / CLI Web) plugin that adds an independent floating voice digital human and desktop-control assistant — supporting both JOI Avatar / H3 real-time video and zero-GPU TTS audio-only mode, local SenseVoice ASR, DeepSeek LLM/TTS, Mem0 long-term memory, screen vision, and MiniSkydive-aligned macOS/Windows GUI control.
+DeepSeek Harness (DSH Desktop / CLI Web) plugin that adds an independent floating voice digital human and desktop-control assistant — supporting both Joi Avatar / H3 real-time video and zero-GPU TTS audio-only mode, local SenseVoice ASR, DeepSeek LLM/TTS, Mem0 long-term memory, screen vision, and MiniSkydive-aligned macOS/Windows GUI control.
 
 ## Quick Install
 
@@ -26,7 +26,7 @@ dsh web
 ## Features
 
 - **Adaptive floating mini window & pinned PiP**: opens via Document Picture-in-Picture (or standalone popup / draggable fallback) that automatically adapts to landscape, square, or portrait media and can be pinned even before starting.
-- **Zero-GPU audio-only TTS mode & one-click fallback**: works out of the box with only a DeepSeek API Key (playing 24 kHz TTS via Web Audio with live waveform/orb visuals), or connects to any JOI Avatar / H3 real-time video WebSocket (`ws://127.0.0.1:8834/v1/realtime/video`), with one-click audio-only fallback if H3 fails.
+- **Zero-GPU audio-only TTS mode & one-click fallback**: works out of the box with only a DeepSeek API Key (playing 24 kHz TTS via Web Audio with live waveform/orb visuals), or connects to any Joi Avatar / H3 real-time video WebSocket (`ws://127.0.0.1:8834/v1/realtime/video`), with one-click audio-only fallback if H3 fails.
 - **Instant auto-saving in-app setup**: configure DeepSeek API Key (`chmod 600` under `.joi-data/deepseek.key`), presentation mode, H3 WebSocket URL, voice (`stella`/`tide`), ASR mode, and persona inside the mini window — every change saves automatically.
 - **First-frame auto-adapted H3 prompt (sample included)**: upload any portrait image (or try [`../examples/default_avatar.webp`](../examples/default_avatar.webp)) to automatically adapt the structured H3 prompt (`<Subject 1>`, `<Subject 2>`, clothing, scene, and explicit/idle action cues).
 - **Mem0 long-term memory**: automatic recall and background extraction, plus a **Settings → Long-term Memory** tab to inspect, add, or delete memories.

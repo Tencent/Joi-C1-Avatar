@@ -1,4 +1,4 @@
-# Modified for JOI Avatar. H3 352p runtime optimizations & RTX 50-series low-VRAM / NVFP4 routes.
+# Modified for Joi Avatar. H3 352p runtime optimizations & RTX 50-series low-VRAM / NVFP4 routes.
 """Centralized runtime optimization switches for H3 352p (``h3only352``).
 
 RTX 4090 (SM89) default behavior is 100% unchanged: every optimization defaults

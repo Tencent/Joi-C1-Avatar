@@ -1,5 +1,5 @@
-# Modified for JOI Avatar. Single-GPU s300 inference and local streaming.
-"""Stream JOI C1-Avatar Turbo through TAEH3 on a single GPU."""
+# Modified for Joi Avatar. Single-GPU s300 inference and local streaming.
+"""Stream Joi C1-Avatar Turbo through TAEH3 on a single GPU."""
 
 import argparse
 import base64
@@ -204,7 +204,7 @@ class StreamMuxer:
             },
         )
         self._ctx_ptr = _avformat_ctx_ptr(self.container) if self._flush_fns else None
-        self.container.metadata["comment"] = "AI-generated video | JOI Avatar | Powered by MiniMax H3"
+        self.container.metadata["comment"] = "AI-generated video | Joi Avatar | Powered by MiniMax H3"
         if publish:
             keyint = 34 if self._flush_fns else 17
             crf = "20"
@@ -931,7 +931,7 @@ def run(args):
         graph_dit=True,
         physical_layers=44,
         original_s0=[elite.kept[i] for i in skip_first],
-        h3_model="JOI C1-Avatar Turbo",
+        h3_model="Joi C1-Avatar Turbo",
         cuda_pool_gib=pool_gib,
         **native,
         **fmt,

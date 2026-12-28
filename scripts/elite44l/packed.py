@@ -1,4 +1,4 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
 """Load Elite 44L QAT-STE archives into the same 4090 runtime."""
 
 import os

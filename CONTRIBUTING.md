@@ -1,6 +1,6 @@
-# Contributing to JOI C1-Avatar
+# Contributing to Joi C1-Avatar
 
-Thank you for your interest in contributing to **JOI C1-Avatar**!
+Thank you for your interest in contributing to **Joi C1-Avatar**!
 
 ## Ways to contribute
 
@@ -28,6 +28,6 @@ cd assistant
 
 ## Licensing & attribution
 
-- Independently authored JOI code (CLI, studio frontend, setup/verification tools, packaging scripts) is distributed under the [Apache License 2.0](LICENSE).
+- Independently authored Joi code (CLI, studio frontend, setup/verification tools, packaging scripts) is distributed under the [Apache License 2.0](LICENSE).
 - Files derived from MiniMax H3 remain subject to the [MiniMax H3 Community License Agreement](licenses/MiniMax-H3.txt) — preserve upstream source headers and notices.
 - Third-party components retain their original licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [NOTICE](NOTICE).

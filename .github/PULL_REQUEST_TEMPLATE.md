@@ -19,5 +19,5 @@
 
 ## Licensing confirmation
 
-- [ ] Independently authored JOI code is contributed under the Apache License 2.0 (`LICENSE`)
+- [ ] Independently authored Joi code is contributed under the Apache License 2.0 (`LICENSE`)
 - [ ] Any modifications to MiniMax H3-derived files preserve upstream notices and comply with `licenses/MiniMax-H3.txt`

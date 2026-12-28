@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plan, install, or diagnose the JOI Avatar DSH plugin (assistant/)."""
+"""Plan, install, or diagnose the Joi Avatar DSH plugin (assistant/)."""
 
 import argparse
 import json
@@ -176,7 +176,7 @@ def cmd_diagnose(paths: dict, probe_url: bool):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='JOI Avatar DSH plugin setup & diagnostic helper')
+    parser = argparse.ArgumentParser(description='Joi Avatar DSH plugin setup & diagnostic helper')
     parser.add_argument('action', choices=('plan', 'install', 'diagnose'))
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT, help='Path to joi-avatar checkout or assistant directory')
     parser.add_argument('--probe-url', action='store_true', help='Probe configured H3 /healthz endpoint during diagnose')

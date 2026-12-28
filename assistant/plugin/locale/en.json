@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Joi Avatar",
-    "description": "Floating voice digital human and desktop-control companion for DeepSeek Harness. Works with a JOI Avatar / H3 real-time video server or zero-GPU audio-only TTS mode; integrates Silero VAD, local SenseVoice ASR, Mem0 long-term memory, screen vision, and a MiniSkydive-aligned pure keyboard+mouse macOS/Windows GUI controller (voice-switchable Auto / GUI / Agent modes, push-to-steer correction, and Esc stop) with aspect-ratio-adaptive mini window and pinned PiP."
+    "description": "Floating voice digital human and desktop-control companion for DeepSeek Harness. Works with a Joi Avatar / H3 real-time video server or zero-GPU audio-only TTS mode; integrates Silero VAD, local SenseVoice ASR, Mem0 long-term memory, screen vision, and a MiniSkydive-aligned pure keyboard+mouse macOS/Windows GUI controller (voice-switchable Auto / GUI / Agent modes, push-to-steer correction, and Esc stop) with aspect-ratio-adaptive mini window and pinned PiP."
   }
 }

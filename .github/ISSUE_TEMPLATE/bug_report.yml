@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug, setup issue, or runtime error in JOI C1-Avatar
+description: Report a bug, setup issue, or runtime error in Joi C1-Avatar
 title: "[Bug]: "
 labels: ["bug"]
 body:

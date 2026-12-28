@@ -1,4 +1,4 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
 """Keep model data external to this checkout. Import code only from the checkout."""
 
 import os

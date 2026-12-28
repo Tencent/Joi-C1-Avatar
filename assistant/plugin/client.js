@@ -1821,7 +1821,7 @@ registerProcessor('avatar-mic', AvatarMic);
         const MetaCtor = view.MediaMetadata || window.MediaMetadata;
         for (const ms of mediaSessions) {
           if (MetaCtor) {
-            try { ms.metadata = new MetaCtor({ title: 'JOI Avatar', artist: '实时数字人' }); } catch {}
+            try { ms.metadata = new MetaCtor({ title: 'Joi Avatar', artist: '实时数字人' }); } catch {}
           }
           try { ms.playbackState = 'playing'; } catch {}
           for (const act of ['nexttrack', 'previoustrack', 'pause', 'play', 'stop']) {

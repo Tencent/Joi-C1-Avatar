@@ -1,5 +1,5 @@
 # Adapted from kopperx/ReCaVSR (Apache License 2.0).
-# Modified by Tencent / JOI Avatar to use packaged relative imports.
+# Modified by Tencent / Joi Avatar to use packaged relative imports.
 """ReCaVSR spatial attention: paired query latents, sparse physical KV slots.
 
 The kernel is newly implemented for 6-latent bidirectional prefixes and

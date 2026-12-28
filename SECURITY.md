@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you discover a security vulnerability in **JOI C1-Avatar** (including the local HTTP/WebSocket server, asset verifier, or `assistant/` bridge), **please do not disclose it in a public GitHub issue**.
+If you discover a security vulnerability in **Joi C1-Avatar** (including the local HTTP/WebSocket server, asset verifier, or `assistant/` bridge), **please do not disclose it in a public GitHub issue**.
 
 Instead, report it privately via **GitHub Security Advisories** ("Report a vulnerability" under the repository's **Security** tab) or through the Tencent Security Response Center ([https://security.tencent.com/](https://security.tencent.com/)). Please include reproduction steps, affected files/versions, and potential impact.
 

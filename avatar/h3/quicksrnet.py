@@ -1,11 +1,11 @@
 # Copyright (c) 2022, Qualcomm Innovation Center, Inc. All rights reserved.
-# Adapted for JOI Avatar under the BSD 3-Clause License from Qualcomm AIMET Model Zoo:
+# Adapted for Joi Avatar under the BSD 3-Clause License from Qualcomm AIMET Model Zoo:
 #   https://github.com/quic/aimet-model-zoo/blob/develop/aimet_zoo_torch/quicksrnet/model/models.py
 #   https://github.com/quic/aimet-model-zoo/blob/develop/LICENSE.md
 #
 # Redistribution and use in source and binary forms, with or without modification,
 # are permitted under the BSD 3-Clause License; see THIRD_PARTY_NOTICES.md.
-# Upstream checkpoint weights are NOT redistributed by JOI Avatar; they are fetched
+# Upstream checkpoint weights are NOT redistributed by Joi Avatar; they are fetched
 # directly from Qualcomm's official GitHub Release and converted locally to safetensors.
 """Standalone QuickSRNet_Small 1.5x super-resolution module, safe converter and GPU upscaler."""
 

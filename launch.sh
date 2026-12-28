@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
-# JOI C1-Avatar Turbo on a single GPU (RTX 4090 default; RTX 50-series 352p auto P0 low-VRAM).
+# Joi C1-Avatar Turbo on a single GPU (RTX 4090 default; RTX 50-series 352p auto P0 low-VRAM).
 # Pass --serve for the local studio + WebSocket service.
 # Default profile: sr528 (540p class: H3 352p + QuickSRNet 1.5x -> 960x528 / 528x960 / 720x720, 29 FPS on 4090).
 #

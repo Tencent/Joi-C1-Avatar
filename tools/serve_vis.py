@@ -1,4 +1,4 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
 """Threaded HTTP static server with byte-range support for smooth MP4 seeking."""
 
 import os

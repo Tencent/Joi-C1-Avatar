@@ -1,10 +1,10 @@
-# JOI C1-Avatar Turbo weight setup · 权重准备
+# Joi C1-Avatar Turbo weight setup · 权重准备
 
 [简体中文](../README_zh-CN.md) · [English](../README.md) · [SHA-256 manifest](../scripts/turbo_assets.json)
 
 ## Quick setup · 自动准备
 
-Set `JOI_MODEL_ROOT` as shown in the README. For the default path, set it to `../joi-avatar-models` from the checkout. Run these commands in the checkout with the environment activated. The first command prepares only upstream components without downloading JOI weights; the second downloads and verifies the complete upload set (including Turbo) and checks CUDA. You can run the second command directly for a full setup.
+Set `JOI_MODEL_ROOT` as shown in the README. For the default path, set it to `../joi-avatar-models` from the checkout. Run these commands in the checkout with the environment activated. The first command prepares only upstream components without downloading Joi weights; the second downloads and verifies the complete upload set (including Turbo) and checks CUDA. You can run the second command directly for a full setup.
 
 按 README 设置 `JOI_MODEL_ROOT`（默认路径为代码仓库旁的 `../joi-avatar-models`）并激活环境，在代码仓库执行。第一条仅准备上游组件，暂不下载 Turbo 权重；第二条会自动下载并校验全部所需权重（含 Turbo）并检查 CUDA，常规部署可直接执行第二条。
 
@@ -55,19 +55,19 @@ mkdir -p "$JOI_MODEL_ROOT"
 pushd "$JOI_MODEL_ROOT"
 ```
 
-### JOI Avatar
+### Joi Avatar
 
-The default source is [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) (latest `main`), which hosts both the Turbo 44-layer H3 backbone (`weights/turbo/avatar.pt`) and JOI's H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`). The installer fetches both automatically if missing (and upgrades legacy upstream `taeh3.safetensors` automatically), then verifies every file against its SHA-256 digest. For a manual download, run the following command in the model directory (sign in with `hf auth login` beforehand only if authentication is required).
+The default source is [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) (latest `main`), which hosts both the Turbo 44-layer H3 backbone (`weights/turbo/avatar.pt`) and Joi's H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`). The installer fetches both automatically if missing (and upgrades legacy upstream `taeh3.safetensors` automatically), then verifies every file against its SHA-256 digest. For a manual download, run the following command in the model directory (sign in with `hf auth login` beforehand only if authentication is required).
 
-默认从 [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar)（最新 `main`）获取 Turbo 主干（`weights/turbo/avatar.pt`）与 JOI 微调版 TAEH3 解码器（`weights/taeh3.safetensors`）。自动准备会下载缺失项、自动升级旧版上游 TAEH3，并按 SHA-256 逐项校验；手动下载则在模型根目录执行以下命令（仅在需要鉴权时先执行 `hf auth login`）。
+默认从 [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar)（最新 `main`）获取 Turbo 主干（`weights/turbo/avatar.pt`）与 Joi 微调版 TAEH3 解码器（`weights/taeh3.safetensors`）。自动准备会下载缺失项、自动升级旧版上游 TAEH3，并按 SHA-256 逐项校验；手动下载则在模型根目录执行以下命令（仅在需要鉴权时先执行 `hf auth login`）。
 
 ```bash
 hf download tencent/Joi-C1-Avatar --include "weights/turbo/avatar.pt" "weights/taeh3.safetensors" --local-dir .
 ```
 
-The 44-layer schedule requires this checkpoint. The JOI repository contains no demo cache. To run demo 04, obtain `cache/validation/sample-00000004.pt` separately. If using a compatible mirror, set both `JOI_HF_REPO` and `JOI_HF_REVISION` (40-character commit). These variables only apply to JOI files.
+The 44-layer schedule requires this checkpoint. The Joi repository contains no demo cache. To run demo 04, obtain `cache/validation/sample-00000004.pt` separately. If using a compatible mirror, set both `JOI_HF_REPO` and `JOI_HF_REVISION` (40-character commit). These variables only apply to Joi files.
 
-原版 H3 主干与当前的 44 层调度不兼容。JOI 权重仓库不含预编码样例，演示 04 需要另行取得 `cache/validation/sample-00000004.pt`。只有使用兼容镜像时才需同时设置 `JOI_HF_REPO` 和 40 位提交号 `JOI_HF_REVISION`，这两个变量仅影响 JOI 文件。
+原版 H3 主干与当前的 44 层调度不兼容。Joi 权重仓库不含预编码样例，演示 04 需要另行取得 `cache/validation/sample-00000004.pt`。只有使用兼容镜像时才需同时设置 `JOI_HF_REPO` 和 40 位提交号 `JOI_HF_REVISION`，这两个变量仅影响 Joi 文件。
 
 ### Single-weight 352p compatibility (RTX 4090 & RTX 50-series ≤ 16 GB) · 单权重 352p 兼容说明（RTX 4090 与 50 系 16 GB 显卡）
 
@@ -81,17 +81,17 @@ Both **RTX 4090 (24 GB)** and **RTX 50-series GPUs with ≤ 16 GB VRAM** (for ex
 - **RTX 4090（SM89，24 GB）** 及显存 > 16 GB 显卡默认直接走 **W4A8 ConvRot**，原配置完全不变；
 - **RTX 50 系（SM120）且显存 ≤ 16 GB 显卡**在运行 `h3only352` / `sr528` 时，会自动检测当前显卡架构与显存规格，在加载期将这份 `avatar.pt` 于原 Sylvester Hadamard-256 基内实时转换为 Blackwell 原生 **NVFP4（`FWHT-256`）** 权重并配合 P0 低显存调度运行（依赖已锁定的 `comfy-kitchen==0.2.43` cuBLASLt 内核，可通过 `JOI_H3_352_50SERIES_NVFP4=0` 切回 W4A8）。
 
-### TAEH3 (JOI H3-fine-tuned) · 微调版轻量视频解码
+### TAEH3 (Joi H3-fine-tuned) · 微调版轻量视频解码
 
-The original upstream `madebyollin/taehv` `taeh3.safetensors` (SHA-256 `4fd022bf...`) exhibits noticeable cyan/blue color casts on teeth and facial ringing artifacts when decoding MiniMax H3 video latents. JOI fine-tuned `taeh3.safetensors` directly on H3 latents (identical architecture, 22,709,752-byte file size and decode speed; SHA-256 `69a18eaa7bc31d8e5178ddae3e068cf4be7d80d52d7400dba65104c3d1435ac4`), eliminating the teeth blue cast while improving reconstruction PSNR and temporal stability. It is now hosted directly in `tencent/Joi-C1-Avatar` and fetched automatically by `prepare`. If an older upstream `weights/taeh3.safetensors` is already present locally, `python run.py assets prepare` detects it and upgrades it automatically.
+The original upstream `madebyollin/taehv` `taeh3.safetensors` (SHA-256 `4fd022bf...`) exhibits noticeable cyan/blue color casts on teeth and facial ringing artifacts when decoding MiniMax H3 video latents. Joi fine-tuned `taeh3.safetensors` directly on H3 latents (identical architecture, 22,709,752-byte file size and decode speed; SHA-256 `69a18eaa7bc31d8e5178ddae3e068cf4be7d80d52d7400dba65104c3d1435ac4`), eliminating the teeth blue cast while improving reconstruction PSNR and temporal stability. It is now hosted directly in `tencent/Joi-C1-Avatar` and fetched automatically by `prepare`. If an older upstream `weights/taeh3.safetensors` is already present locally, `python run.py assets prepare` detects it and upgrades it automatically.
 
-原版上游 `madebyollin/taehv` 的 `taeh3.safetensors`（SHA-256 `4fd022bf...`）在解码 MiniMax H3 视频 latent 时存在明显的牙齿偏青蓝与面部噪点/振铃问题。JOI 基于该 MIT 开源权重在 H3 latent 上做了定向微调（结构、文件大小 `22,709,752 B` 及解码耗时完全不变，新 SHA-256 `69a18eaa7bc31d8e5178ddae3e068cf4be7d80d52d7400dba65104c3d1435ac4`），修复了牙齿偏蓝问题并显著提升了重建画质与时序稳定性。微调版现已托管在 `tencent/Joi-C1-Avatar` 中，执行 `prepare` 会自动下载；若本地仍留有旧版上游 `weights/taeh3.safetensors`，`prepare` 也会自动识别并覆盖升级。
+原版上游 `madebyollin/taehv` 的 `taeh3.safetensors`（SHA-256 `4fd022bf...`）在解码 MiniMax H3 视频 latent 时存在明显的牙齿偏青蓝与面部噪点/振铃问题。Joi 基于该 MIT 开源权重在 H3 latent 上做了定向微调（结构、文件大小 `22,709,752 B` 及解码耗时完全不变，新 SHA-256 `69a18eaa7bc31d8e5178ddae3e068cf4be7d80d52d7400dba65104c3d1435ac4`），修复了牙齿偏蓝问题并显著提升了重建画质与时序稳定性。微调版现已托管在 `tencent/Joi-C1-Avatar` 中，执行 `prepare` 会自动下载；若本地仍留有旧版上游 `weights/taeh3.safetensors`，`prepare` 也会自动识别并覆盖升级。
 
 ### ReCaVSR-5B 720p (`weights/recavsr_720p/`, optional RTX 5090 `--profile recavsr720`) · RTX 5090 720p 超分权重（Apache-2.0）
 
-For single-GPU **RTX 5090 (32 GB, SM120)** real-time 720p (`--profile recavsr720`), JOI hosts its fine-tuned ReCaVSR-5B EMA-150 super-resolution weights (`weights/recavsr_720p/{transformer,flashdecoder,prompt}.safetensors` and JSON configs, derived from Apache-2.0 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) and [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B), released under **Apache License 2.0**) directly in [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar). Running `python run.py assets prepare --scope upload --profile recavsr720` fetches and SHA-256-verifies all 6 files automatically. For manual download or staging onto a fast local SSD, run the command below in `JOI_MODEL_ROOT` (optionally point `JOI_RECAVSR_DIR` to a custom local directory):
+For single-GPU **RTX 5090 (32 GB, SM120)** real-time 720p (`--profile recavsr720`), Joi hosts its fine-tuned ReCaVSR-5B EMA-150 super-resolution weights (`weights/recavsr_720p/{transformer,flashdecoder,prompt}.safetensors` and JSON configs, derived from Apache-2.0 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) and [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B), released under **Apache License 2.0**) directly in [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar). Running `python run.py assets prepare --scope upload --profile recavsr720` fetches and SHA-256-verifies all 6 files automatically. For manual download or staging onto a fast local SSD, run the command below in `JOI_MODEL_ROOT` (optionally point `JOI_RECAVSR_DIR` to a custom local directory):
 
-面向单卡 **RTX 5090（32 GB，SM120）** 实时 720p 档位（`--profile recavsr720`），JOI 将基于 Apache-2.0 上游 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) 与 [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) 微调的 ReCaVSR-5B EMA-150 超分权重（`weights/recavsr_720p/`，按 **Apache License 2.0** 发布）托管在 Hugging Face [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) 仓库中。执行 `python run.py assets prepare --scope upload --profile recavsr720` 会自动拉取并按 SHA-256 校验全部 6 个文件；如需手动下载或放到本机高速 SSD（可通过环境变量 `JOI_RECAVSR_DIR` 覆盖路径），请在模型根目录执行：
+面向单卡 **RTX 5090（32 GB，SM120）** 实时 720p 档位（`--profile recavsr720`），Joi 将基于 Apache-2.0 上游 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) 与 [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) 微调的 ReCaVSR-5B EMA-150 超分权重（`weights/recavsr_720p/`，按 **Apache License 2.0** 发布）托管在 Hugging Face [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) 仓库中。执行 `python run.py assets prepare --scope upload --profile recavsr720` 会自动拉取并按 SHA-256 校验全部 6 个文件；如需手动下载或放到本机高速 SSD（可通过环境变量 `JOI_RECAVSR_DIR` 覆盖路径），请在模型根目录执行：
 
 ```bash
 hf download tencent/Joi-C1-Avatar --include "weights/recavsr_720p/*" --local-dir .
@@ -109,9 +109,9 @@ python run.py infer --profile recavsr720 --image portrait.png --audio speech.wav
 
 ### QuickSRNet_Small 1.5× (default 540p `sr528` profile) · 轻量 1.5× 超分自动转换
 
-JOI Avatar does **not** redistribute Qualcomm's QuickSRNet weights. During `python run.py assets prepare` (including `--upstream-only`), `scripts/turbo_assets.py` automatically downloads Qualcomm's official BSD 3-Clause checkpoint [quicksrnet_small_1.5x_checkpoint_float32.pth.tar](https://github.com/quic/aimet-model-zoo/releases/download/phase_2_january_artifacts/quicksrnet_small_1.5x_checkpoint_float32.pth.tar) (282,589 bytes, SHA-256 `d82f213361f4adc4e85d47728f0a59a3be3014f8013cc6219b0f20507b75487a`), safely strips its optimizer state via a restricted unpickler, converts the 8 float32 weights into `weights/quicksrnet_small_1.5x.safetensors` (92,140 bytes, SHA-256 `54ef7ae3228bebcb949d0dc5a6e0bf2a6b8258269c09d700a6b4ed7a034b156e`), and verifies both digests. For offline machines, place the upstream `.pth.tar` into `$JOI_MODEL_ROOT/.cache/turbo_assets/` before running `prepare`.
+Joi Avatar does **not** redistribute Qualcomm's QuickSRNet weights. During `python run.py assets prepare` (including `--upstream-only`), `scripts/turbo_assets.py` automatically downloads Qualcomm's official BSD 3-Clause checkpoint [quicksrnet_small_1.5x_checkpoint_float32.pth.tar](https://github.com/quic/aimet-model-zoo/releases/download/phase_2_january_artifacts/quicksrnet_small_1.5x_checkpoint_float32.pth.tar) (282,589 bytes, SHA-256 `d82f213361f4adc4e85d47728f0a59a3be3014f8013cc6219b0f20507b75487a`), safely strips its optimizer state via a restricted unpickler, converts the 8 float32 weights into `weights/quicksrnet_small_1.5x.safetensors` (92,140 bytes, SHA-256 `54ef7ae3228bebcb949d0dc5a6e0bf2a6b8258269c09d700a6b4ed7a034b156e`), and verifies both digests. For offline machines, place the upstream `.pth.tar` into `$JOI_MODEL_ROOT/.cache/turbo_assets/` before running `prepare`.
 
-JOI Avatar **不二次分发** Qualcomm QuickSRNet 权重。执行 `python run.py assets prepare`（含 `--upstream-only`）时，`scripts/turbo_assets.py` 会自动从 Qualcomm 官方 GitHub Release 下载 BSD 3-Clause 权重包 [quicksrnet_small_1.5x_checkpoint_float32.pth.tar](https://github.com/quic/aimet-model-zoo/releases/download/phase_2_january_artifacts/quicksrnet_small_1.5x_checkpoint_float32.pth.tar)（282,589 B，SHA-256 `d82f213361f4adc4e85d47728f0a59a3be3014f8013cc6219b0f20507b75487a`），校验源包哈希后通过受限反序列化剥离优化器状态，在本地转换为纯权重文件 `weights/quicksrnet_small_1.5x.safetensors`（92,140 B，SHA-256 `54ef7ae3228bebcb949d0dc5a6e0bf2a6b8258269c09d700a6b4ed7a034b156e`），并在 `verify` 阶段同时校验哈希与 GPU 前向输出。离线环境可将源 `.pth.tar` 预先放至 `$JOI_MODEL_ROOT/.cache/turbo_assets/` 后运行 `prepare`。
+Joi Avatar **不二次分发** Qualcomm QuickSRNet 权重。执行 `python run.py assets prepare`（含 `--upstream-only`）时，`scripts/turbo_assets.py` 会自动从 Qualcomm 官方 GitHub Release 下载 BSD 3-Clause 权重包 [quicksrnet_small_1.5x_checkpoint_float32.pth.tar](https://github.com/quic/aimet-model-zoo/releases/download/phase_2_january_artifacts/quicksrnet_small_1.5x_checkpoint_float32.pth.tar)（282,589 B，SHA-256 `d82f213361f4adc4e85d47728f0a59a3be3014f8013cc6219b0f20507b75487a`），校验源包哈希后通过受限反序列化剥离优化器状态，在本地转换为纯权重文件 `weights/quicksrnet_small_1.5x.safetensors`（92,140 B，SHA-256 `54ef7ae3228bebcb949d0dc5a6e0bf2a6b8258269c09d700a6b4ed7a034b156e`），并在 `verify` 阶段同时校验哈希与 GPU 前向输出。离线环境可将源 `.pth.tar` 预先放至 `$JOI_MODEL_ROOT/.cache/turbo_assets/` 后运行 `prepare`。
 
 ### MiniMax H3 · 自定义素材需要
 
@@ -165,6 +165,6 @@ python tools/stage_weights.py --out ../joi-avatar-hf-release
 python tools/stage_weights.py --out ../joi-avatar-hf-release --include-recavsr720
 ```
 
-This creates a new local folder with the Turbo backbone (`weights/turbo/avatar.pt`) and JOI's H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`), a manifest, model card, banner, the H3 model LICENSE and NOTICE, and Git LFS rules for .pt and .safetensors files. It never uploads files. Add `--case 04` only if that example is cleared for distribution. Review the [H3 agreement](../licenses/MiniMax-H3.txt) and [third-party notices](../THIRD_PARTY_NOTICES.md) before publishing.
+This creates a new local folder with the Turbo backbone (`weights/turbo/avatar.pt`) and Joi's H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`), a manifest, model card, banner, the H3 model LICENSE and NOTICE, and Git LFS rules for .pt and .safetensors files. It never uploads files. Add `--case 04` only if that example is cleared for distribution. Review the [H3 agreement](../licenses/MiniMax-H3.txt) and [third-party notices](../THIRD_PARTY_NOTICES.md) before publishing.
 
 仅将新目录作为待发布内容。默认只包含约 9.75 GiB 的 Turbo 主干权重与 H3 微调版 TAEH3 解码权重及清单、模型说明、封面、H3 模型许可与声明和 Git LFS 规则。确认样例具有分发权限后可显式追加 `--case 04`。请勿将整个运行目录或原混合仓库直接发布。

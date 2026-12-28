@@ -1,5 +1,5 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
-"""Local JOI Avatar service for MP4 generation and continuous streaming.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
+"""Local Joi Avatar service for MP4 generation and continuous streaming.
 
 Two steps: /v1/prepare encodes an uploaded image, prompt and audio into a cache
 sample, /v1/generate runs the finite inference on a sample. Both need the GPU, so
@@ -1315,7 +1315,7 @@ def create_asgi_app(
     from fast_upload import UploadStore, install as install_fast_upload
     from realtime_ws import handle_realtime_ws
 
-    app = FastAPI(title="JOI Avatar Turbo", docs_url=None, redoc_url=None)
+    app = FastAPI(title="Joi Avatar Turbo", docs_url=None, redoc_url=None)
     local_only = bind_host in ("127.0.0.1", "localhost")
     urls = _display_urls(bind_host, port)
     service.ws_url = urls["lan_ws"] or urls["ws"]
@@ -1739,7 +1739,7 @@ def _print_startup_banner(
     host: str, port: int, *, already_running: bool = False, pid: int | None = None
 ) -> None:
     urls = _display_urls(host, port)
-    prefix = "Already running" if already_running else "JOI Avatar Turbo ready"
+    prefix = "Already running" if already_running else "Joi Avatar Turbo ready"
     print(f"{prefix}:", flush=True)
     actual_pid = pid if pid is not None else (None if already_running else os.getpid())
     if actual_pid is not None:
@@ -1785,7 +1785,7 @@ def main():
     import http.client
 
     urls = _display_urls(args.host, args.port)
-    # Check if the port is already occupied by an existing JOI Avatar service
+    # Check if the port is already occupied by an existing Joi Avatar service
     probe_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         if os.name != "nt":

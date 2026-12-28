@@ -1,5 +1,5 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
-"""Set up an isolated JOI Avatar environment and validate one finite job through localhost."""
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
+"""Set up an isolated Joi Avatar environment and validate one finite job through localhost."""
 
 from __future__ import annotations
 
@@ -311,7 +311,7 @@ def install(root, system):
         )
     if not python.exists():
         subprocess.run([sys.executable, "-m", "venv", str(env)], check=True)
-        (env / VENV_MARK).write_text("JOI C1-Avatar Turbo, CPython 3.11\n", encoding="utf8")
+        (env / VENV_MARK).write_text("Joi C1-Avatar Turbo, CPython 3.11\n", encoding="utf8")
     subprocess.run(
         [python, "-c", "import sys; assert sys.version_info[:2]==(3,11) and sys.prefix!=sys.base_prefix"],
         check=True,
@@ -650,7 +650,7 @@ def main():
     parser.add_argument(
         "--upstream-only",
         action="store_true",
-        help="Plan or prepare third-party files without JOI weights, examples or a GPU check",
+        help="Plan or prepare third-party files without Joi weights, examples or a GPU check",
     )
     parser.add_argument("--scope", choices=("demo", "all", "upload"), default="upload")
     parser.add_argument("--case", choices=("01", "04", "09", "12"), default="04")
@@ -692,7 +692,7 @@ def main():
     root = args.root.resolve()
     for name in REQUIRED:
         if not (root / name).is_file():
-            parser.error(f"Need the JOI C1-Avatar Turbo source tree. Missing {root / name}")
+            parser.error(f"Need the Joi C1-Avatar Turbo source tree. Missing {root / name}")
     if args.image:
         args.image = args.image.resolve(strict=True)
     if args.audio:

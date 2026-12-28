@@ -1,4 +1,4 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
 """Prepare Turbo and pinned external assets for the CLI and local studio. No CUDA on import."""
 
 import argparse
@@ -58,7 +58,7 @@ def file_sha256(path):
 
 
 def is_legacy_taeh3(path):
-    """Detect original upstream madebyollin/taehv weights (same byte size as JOI's H3-fine-tuned TAEH3)."""
+    """Detect original upstream madebyollin/taehv weights (same byte size as Joi's H3-fine-tuned TAEH3)."""
     size = ASSETS["core"][TAEH3_NAME][0]
     return path.is_file() and path.stat().st_size == size and file_sha256(path) == LEGACY_TAEH3_SHA
 
@@ -69,7 +69,7 @@ def verify_file(path, expected):
         if expected == SHA_TAEH3 and actual == LEGACY_TAEH3_SHA:
             raise ValueError(
                 f"Legacy upstream {path.name} detected (known cyan/blue teeth color cast on H3). "
-                "Run `python run.py assets prepare` to upgrade to JOI's H3-fine-tuned weights/taeh3.safetensors."
+                "Run `python run.py assets prepare` to upgrade to Joi's H3-fine-tuned weights/taeh3.safetensors."
             )
         raise ValueError(f"SHA-256 mismatch for {path}. Check the model revision or LFS download.")
 
@@ -346,7 +346,7 @@ def fetch(name, sha):
         replace = name == TAEH3_NAME and is_legacy_taeh3(local(name))
         if replace:
             print(
-                f"Upgrading legacy upstream {name} to JOI H3-fine-tuned TAEH3...",
+                f"Upgrading legacy upstream {name} to Joi H3-fine-tuned TAEH3...",
                 flush=True,
             )
         install(name, download(*model_source(name), name), sha, replace_existing=replace)
@@ -523,7 +523,7 @@ def main():
     parser.add_argument(
         "--upstream-only",
         action="store_true",
-        help="Prepare or verify third-party assets only, without JOI files or CUDA checks",
+        help="Prepare or verify third-party assets only, without Joi files or CUDA checks",
     )
     parser.add_argument("--case", choices=("01", "04", "09", "12"), help="Limit demo setup to one sample")
     args = parser.parse_args()
@@ -550,7 +550,7 @@ def main():
         if missing:
             raise FileNotFoundError(missing[0])
     if args.upstream_only:
-        print("Verified upstream files only. JOI checkpoint, samples and GPU runtime were not checked.")
+        print("Verified upstream files only. Joi checkpoint, samples and GPU runtime were not checked.")
         return
     missing_mods = list(state["modules"]["core"])
     if args.profile == "recavsr720":

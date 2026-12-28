@@ -1,4 +1,4 @@
-# JOI Avatar DSH 语音数字人助手
+# Joi Avatar DSH 语音数字人助手
 
 [English](README_en.md) · **简体中文**
 
@@ -21,13 +21,13 @@
     - **防误触语音纠偏 / `Esc` 急停 + 原生虚拟光标**：macOS 下带点击穿透虚拟 AI 光标叠加层；操屏期间自动静音避免背景音误触，点击 **「语音纠偏」** 即可单轮开口急停或下达新要求，随时按物理 **`Esc`** 键（macOS & Windows）也可立即中止。
 - **全链路表现日志**：`assistant/.joi-data/avatar.log` 完整记录识别文本、前台回复、动作 `motion`、开流 Prompt、每次 `prompt_updates`、`input.ready` 前瞻参数与 `prompt.applied` 生效回执。
 
-> 本目录是纯 CPU 轻量客户端/桥接层，**不需要**本机安装 PyTorch 或 CUDA；实际视频生成连接已部署好的 H3 / JOI Avatar 实时 WebSocket 服务。
+> 本目录是纯 CPU 轻量客户端/桥接层，**不需要**本机安装 PyTorch 或 CUDA；实际视频生成连接已部署好的 H3 / Joi Avatar 实时 WebSocket 服务。
 
 ---
 
 ## 整体架构
 
-![JOI Avatar DSH 助手整体架构与数据流](docs/images/architecture.png)
+![Joi Avatar DSH 助手整体架构与数据流](docs/images/architecture.png)
 
 ---
 
@@ -139,7 +139,7 @@ bash assistant/install.sh --pip-index <pypi-index-url>
 
 | 环境变量 | 说明 |
 | --- | --- |
-| `H3_WS_URL` | 可选；原生 H3 / JOI Avatar 实时 WebSocket 地址（本机 `python run.py serve` 默认 `ws://127.0.0.1:8834/v1/realtime/video`，远端如 `ws://<host>:<port>/v1/realtime/video`；留空则自动以纯语音 TTS 模式运行）。 |
+| `H3_WS_URL` | 可选；原生 H3 / Joi Avatar 实时 WebSocket 地址（本机 `python run.py serve` 默认 `ws://127.0.0.1:8834/v1/realtime/video`，远端如 `ws://<host>:<port>/v1/realtime/video`；留空则自动以纯语音 TTS 模式运行）。 |
 | `AVATAR_MODE` | 呈现模式：`auto`（默认，有 H3 用数字人视频，无 H3 用纯语音）/ `video`（仅数字人视频）/ `audio`（仅纯语音 TTS，免 GPU）。 |
 | `DEEPSEEK_API_KEY` | DeepSeek 官方 API Key；推荐直接在小窗界面填写（`chmod 600` 存于 `.joi-data/deepseek.key`）。 |
 | `H3_FIRST_FRAME` / `H3_PROMPT_FILE` | 可选；静态首帧图片与结构化开流 Prompt 文件路径。 |

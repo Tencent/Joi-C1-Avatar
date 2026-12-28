@@ -1,32 +1,32 @@
-<p align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="JOI C1-Avatar · 数字人与声波主题头图"></a></p>
-<h1 align="center">JOI C1-Avatar：实时因果流式数字人生成与全双工交互智能</h1>
+<p align="center"><a href="https://joi.qq.com/"><img src="docs/gallery/joi-avatar.webp" width="100%" alt="Joi C1-Avatar · 数字人与声波主题头图"></a></p>
+<h1 align="center">Joi C1-Avatar：实时因果流式数字人生成与全双工交互智能</h1>
 
 <p align="center">
   <a href="https://github.com/Tencent/Joi-C1-Avatar/stargazers"><img src="https://img.shields.io/github/stars/Tencent/Joi-C1-Avatar?style=flat&amp;logo=github&amp;label=Stars&amp;color=1F2328" alt="GitHub stars"></a>
-  <a href="https://joi.qq.com/"><img src="https://img.shields.io/badge/Project-joi.qq.com-1478E8?style=flat" alt="JOI 项目主页"></a>
+  <a href="https://joi.qq.com/"><img src="https://img.shields.io/badge/Project-joi.qq.com-1478E8?style=flat" alt="Joi 项目主页"></a>
   <a href="https://huggingface.co/tencent/Joi-C1-Avatar"><img src="https://img.shields.io/badge/Hugging%20Face-Turbo-F3B61F?logo=huggingface&amp;logoColor=white" alt="Hugging Face 权重"></a>
   <a href="https://joi.qq.com/#demos"><img src="https://img.shields.io/badge/Watch-Video%20Gallery-7954D1?logo=youtube&amp;logoColor=white" alt="项目样片"></a>
-  <a href="LICENSE_Code.txt"><img src="https://img.shields.io/badge/JOI%20Code-Apache%202.0-187C70" alt="JOI 代码 · Apache License 2.0"></a>
+  <a href="LICENSE_Code.txt"><img src="https://img.shields.io/badge/Joi%20Code-Apache%202.0-187C70" alt="Joi 代码 · Apache License 2.0"></a>
   <a href="LICENSE-Model.txt"><img src="https://img.shields.io/badge/Model-MiniMax%20H3-495C82" alt="模型 · MiniMax H3 社区许可协议"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b>　 · 　<a href="#用-ai-助手安装并启动">AI 助手与 Skill</a> · <a href="#快速开始">快速开始</a> · <a href="docs/prompts.md">提示词指南</a> · <a href="docs/weights.md">权重指南</a> · <a href="docs/service.md">本机 API</a></p>
 
-给 **JOI Avatar** 一张人像和一段语音，即可生成口型同步的 MP4，也可以启动连续会话，在数字人播报过程中随时替换语音或调整动作提示词。当前开源的 Turbo 运行时基于 MiniMax H3 构建。
+给 **Joi Avatar** 一张人像和一段语音，即可生成口型同步的 MP4，也可以启动连续会话，在数字人播报过程中随时替换语音或调整动作提示词。当前开源的 Turbo 运行时基于 MiniMax H3 构建。
 
-- **JOI C1-Avatar Turbo** — 面向消费级显卡的实时版，支持 **RTX 4090（24 GB）**与 **RTX 50 系显卡（最低 16 GB 显存）**，兼顾生成速度与画质。
-- **JOI C1-Avatar（标准版）** — 面向**双卡 H800** 的高清实时版（1080p）。
-- **JOI C1-Avatar Pro** — 云端服务（**即将推出**）。
+- **Joi C1-Avatar Turbo** — 面向消费级显卡的实时版，支持 **RTX 4090（24 GB）**与 **RTX 50 系显卡（最低 16 GB 显存）**，兼顾生成速度与画质。
+- **Joi C1-Avatar（标准版）** — 面向**单卡 H800 / H100 / H200** 的高清实时版（720p）。
+- **Joi C1-Avatar Pro** — 云端服务（**即将推出**）。
 
-**代码与模型分开发布。** JOI 团队独立开发的命令行入口、本地工作台、安装部署与校验工具采用 [Apache License 2.0](LICENSE_Code.txt)。推理流程基于 MiniMax H3，H3 相关材料及 [Turbo 权重](https://huggingface.co/tencent/Joi-C1-Avatar)适用 [MiniMax H3 社区许可协议](LICENSE-Model.txt)。
+**代码与模型分开发布。** Joi 团队独立开发的命令行入口、本地工作台、安装部署与校验工具采用 [Apache License 2.0](LICENSE_Code.txt)。推理流程基于 MiniMax H3，H3 相关材料及 [Turbo 权重](https://huggingface.co/tencent/Joi-C1-Avatar)适用 [MiniMax H3 社区许可协议](LICENSE-Model.txt)。
 
 ## 实时推理性能
 
 | 版本 | 显卡配置 | 分辨率 | 生成速度 | 获取方式 |
 | --- | --- | --- | --- | --- |
-| **JOI C1-Avatar Turbo** | 1 × RTX 4090 / 50 系（≥ 16 GB）<br>1 × RTX 5090 | **540p**<br>**360p → 720p** | 实时（**29 fps**）<br>实时（**25 fps**） | 本仓库开源 |
-| **JOI C1-Avatar**（标准版） | 2 × H800 | **360p → 1080p**（需搭配 JOI-Refiner） | 实时（**28 fps**） | 即将开源 |
-| **JOI C1-Avatar Pro** | 云端服务 | 高清 | 实时 | 即将推出 |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50 系（≥ 16 GB）<br>1 × RTX 5090 | **360p → 540p**<br>**360p → 720p** | 实时（**29 fps**）<br>实时（**25 fps**） | 本仓库开源 |
+| **Joi C1-Avatar**（标准版） | 1 × H800 / H100 / H200 | **360p → 720p**（需搭配 Joi-Refiner） | 实时（**25 fps**） | 即将开源 |
+| **Joi C1-Avatar Pro** | 云端服务 | 高清 | 实时 | 即将推出 |
 
 <p align="center"><a href="https://joi.qq.com/#tiers"><b>▶ 点击链接查看更多可视化结果（joi.qq.com/#tiers）↗</b></a></p>
 
@@ -54,7 +54,7 @@
 
 ## 所需仓库与权重
 
-**本仓库目前提供 JOI C1-Avatar Turbo，支持单张 RTX 4090（24 GB）及 RTX 50 系显卡（最低 16 GB 显存）。**
+**本仓库目前提供 Joi C1-Avatar Turbo，支持单张 RTX 4090（24 GB）及 RTX 50 系显卡（最低 16 GB 显存）。**
 
 本地代码仓库包含推理运行时；准备工具会按需从各来源下载所需模型文件，并逐项校验 [SHA-256 摘要](scripts/turbo_assets.json)。Turbo 权重托管在 Hugging Face 的 [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar)，也可直接将已校验的本地 Turbo 权重放置在 `JOI_MODEL_ROOT` 下。
 
@@ -65,7 +65,7 @@
 | [Unsloth Qwen3-VL-32B](https://huggingface.co/unsloth/Qwen3-VL-32B-Instruct-GGUF) | [Q4_K_M GGUF](https://huggingface.co/unsloth/Qwen3-VL-32B-Instruct-GGUF/blob/b9262a359f54dead8e2609f6146e2fc3398fd0d9/Qwen3-VL-32B-Instruct-Q4_K_M.gguf) | `models/` |
 | [Qualcomm AIMET Model Zoo](https://github.com/quic/aimet-model-zoo) | [QuickSRNet_Small 1.5×](https://github.com/quic/aimet-model-zoo/releases/download/phase_2_january_artifacts/quicksrnet_small_1.5x_checkpoint_float32.pth.tar)（BSD 3-Clause，默认 540p `sr528` 本地自动转换） | `weights/` |
 
-Turbo 主干权重（`weights/turbo/avatar.pt`）配套提供 JOI 微调版 `taeh3.safetensors` 轻量解码权重（原版上游 TAEH3 在 H3 上存在牙齿偏蓝与局部色偏伪影，已针对 H3 微调修复，`prepare` 会自动升级旧版文件）。首次准备时，脚本会从 H3 第 14 个文本分片提取视觉塔，并由 Unsloth 量化 GGUF 在本地生成分层缓存。无需下载完整 H3 主干、第 1–13 个文本分片或单独的 Qwen 视觉投影文件。可选 720p 超分权重与配置方式见[权重指南](docs/weights.md)。
+Turbo 主干权重（`weights/turbo/avatar.pt`）配套提供 Joi 微调版 `taeh3.safetensors` 轻量解码权重（原版上游 TAEH3 在 H3 上存在牙齿偏蓝与局部色偏伪影，已针对 H3 微调修复，`prepare` 会自动升级旧版文件）。首次准备时，脚本会从 H3 第 14 个文本分片提取视觉塔，并由 Unsloth 量化 GGUF 在本地生成分层缓存。无需下载完整 H3 主干、第 1–13 个文本分片或单独的 Qwen 视觉投影文件。可选 720p 超分权重与配置方式见[权重指南](docs/weights.md)。
 
 <details>
 <summary><b>手动安装、复用已有模型与离线部署</b></summary>
@@ -100,14 +100,14 @@ joi-avatar-models/
 
 | Skill | 文件位置 | 适用范围 |
 | --- | --- | --- |
-| `$setup-joi-avatar-turbo` | [skills/setup-joi-avatar-turbo/SKILL.md](skills/setup-joi-avatar-turbo/SKILL.md) | 单卡 RTX 4090 / RTX 50 系（≥ 16 GB 显存，SM ≥ 8.9）部署 **JOI C1-Avatar Turbo** 运行时、工作台、直播页与实时 WebSocket（`ws://<host>:<port>/v1/realtime/video`） |
+| `$setup-joi-avatar-turbo` | [skills/setup-joi-avatar-turbo/SKILL.md](skills/setup-joi-avatar-turbo/SKILL.md) | 单卡 RTX 4090 / RTX 50 系（≥ 16 GB 显存，SM ≥ 8.9）部署 **Joi C1-Avatar Turbo** 运行时、工作台、直播页与实时 WebSocket（`ws://<host>:<port>/v1/realtime/video`） |
 | `$setup-joi-avatar-dsh` | [skills/setup-joi-avatar-dsh/SKILL.md](skills/setup-joi-avatar-dsh/SKILL.md) | 纯 CPU 安装 **DSH Desktop / CLI Web** 语音数字人插件及本地桥接服务（`assistant/`），接入 Turbo 实时 WebSocket |
 
 ### 1. 模型推理服务（`$setup-joi-avatar-turbo`）
 
 请将示例中的路径替换为你拥有使用权限的图片和音频文件。
 
-> 请读取 `skills/setup-joi-avatar-turbo/SKILL.md`，在单张 GPU 上安装并启动 JOI C1-Avatar Turbo，使用 `upload` 模式和默认 540p 输出。先检查环境、磁盘空间和已有文件，安装依赖、准备权重并校验 SHA-256 与 CUDA。通过本地服务用 `portrait.png` 和 `speech.wav` 生成一段视频，完整解码并核对音频、帧数和输出分辨率。通过后在后台启动工作台服务，检查健康状态、就绪状态、首页、直播页与 WebSocket 接口。返回工作台和直播页链接、供 DSH 插件接入的实时 WebSocket 地址（`ws://<host>:<port>/v1/realtime/video`）、进程 PID、停止命令、MP4 与报告路径、生成帧率及峰值显存。如遇失败请指出具体步骤；需要权限访问时提醒我在本机登录。
+> 请读取 `skills/setup-joi-avatar-turbo/SKILL.md`，在单张 GPU 上安装并启动 Joi C1-Avatar Turbo，使用 `upload` 模式和默认 540p 输出。先检查环境、磁盘空间和已有文件，安装依赖、准备权重并校验 SHA-256 与 CUDA。通过本地服务用 `portrait.png` 和 `speech.wav` 生成一段视频，完整解码并核对音频、帧数和输出分辨率。通过后在后台启动工作台服务，检查健康状态、就绪状态、首页、直播页与 WebSocket 接口。返回工作台和直播页链接、供 DSH 插件接入的实时 WebSocket 地址（`ws://<host>:<port>/v1/realtime/video`）、进程 PID、停止命令、MP4 与报告路径、生成帧率及峰值显存。如遇失败请指出具体步骤；需要权限访问时提醒我在本机登录。
 
 `setup` 会安装环境、准备并验证模型，通过临时服务跑完一次推理验证后自动退出。持续运行请使用 `serve`。全新安装需使用 CPython 3.11；已有兼容环境可加 `--current`。若下载受限，请先在本机执行 `hf auth login`。
 
@@ -201,7 +201,7 @@ python run.py infer --image portrait.png --audio speech.wav --prompt "她开心�
 
 ### 4. 实测有效 Turbo 提示词示例
 
-整理自 151 组 Turbo 实测（`sr528` 540p + JOI H3 微调版 TAEH3）。建议 5 秒片段控制 **1–2 个动作**，完整中英双语提示词库（含带语音、表情、手势、氛围特效、桌面 Agent 状态机、卡通宠物与结构化锁人模板）见 [docs/prompts.md](docs/prompts.md)：
+整理自 151 组 Turbo 实测（`sr528` 540p + Joi H3 微调版 TAEH3）。建议 5 秒片段控制 **1–2 个动作**，完整中英双语提示词库（含带语音、表情、手势、氛围特效、桌面 Agent 状态机、卡通宠物与结构化锁人模板）见 [docs/prompts.md](docs/prompts.md)：
 
 | 场景分类 | 实测有效中文提示词 |
 | --- | --- |
@@ -245,8 +245,8 @@ https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
 
 ## TODO
 
-- [ ] **JOI C1-Avatar（标准版）** — 发布标准版代码与权重（双卡 H800，`360p → 1080p`，28 fps，需搭配 **JOI-Refiner**）。
-- [ ] **JOI-Refiner** — 开源发布 JOI-Refiner 实时视频超分与画质增强代码及权重。
+- [ ] **Joi C1-Avatar（标准版）** — 发布标准版代码与权重（单卡 H800 / H100 / H200，`360p → 720p`，25 fps，需搭配 **Joi-Refiner**）。
+- [ ] **Joi-Refiner** — 开源发布 Joi-Refiner 实时视频超分与画质增强代码及权重。
 - [ ] **更低显存显卡支持** — 适配更低显存（< 16 GB）的消费级显卡。
 
 ## 致谢
@@ -257,15 +257,15 @@ https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
 | --- | --- |
 | [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) | 基础视频模型、音视频编码器与推理实现 |
 | [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL) · [Unsloth](https://huggingface.co/unsloth/Qwen3-VL-32B-Instruct-GGUF) · [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/master/gguf-py) | 多模态编码、量化权重与 GGUF 读取工具 |
-| [TAEHV](https://github.com/madebyollin/taehv) | TAEH3 轻量视频解码架构与基础权重（MIT；由 JOI 针对 H3 微调） |
+| [TAEHV](https://github.com/madebyollin/taehv) | TAEH3 轻量视频解码架构与基础权重（MIT；由 Joi 针对 H3 微调） |
 | [QuickSRNet](https://github.com/quic/aimet-model-zoo) | 轻量 1.5× 视频超分（BSD 3-Clause） |
-| [ReCaVSR](https://github.com/kopperx/ReCaVSR) · [Wan2.2](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | 因果流式视频超分与 FlashDecoder-S 架构（Apache-2.0；由 JOI 微调 720p 超分权重） |
+| [ReCaVSR](https://github.com/kopperx/ReCaVSR) · [Wan2.2](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | 因果流式视频超分与 FlashDecoder-S 架构（Apache-2.0；由 Joi 微调 720p 超分权重） |
 | [Comfy Kitchen](https://github.com/Comfy-Org/comfy-kitchen) · [FlashAttention](https://github.com/Dao-AILab/flash-attention) · [Triton](https://github.com/triton-lang/triton) | 量化矩阵运算、注意力机制与融合算子 |
 | [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive) | `assistant/` 桌面电脑操控引擎参考架构（`FAST_ACTION` / `LOW_THINK_REFLECT` 双模式闭环、Append-Only 前缀缓存与红十字落点自校准） |
 
 ## 许可与分发
 
-- **JOI 自研代码**采用 [Apache License 2.0](LICENSE_Code.txt)（另见 [LICENSE](LICENSE)），涵盖独立开发的 [CLI](run.py)、[工作台前端](scripts/studio/)、[部署工具](skills/setup-joi-avatar-turbo/)、[权重打包工具](tools/stage_weights.py)以及 720p 超分运行时集成代码（`avatar/h3/recavsr720.py`）；托管在 Hugging Face 的 JOI 微调 720p 超分权重（`weights/recavsr_720p/`）同样采用 Apache License 2.0。
+- **Joi 自研代码**采用 [Apache License 2.0](LICENSE_Code.txt)（另见 [LICENSE](LICENSE)），涵盖独立开发的 [CLI](run.py)、[工作台前端](scripts/studio/)、[部署工具](skills/setup-joi-avatar-turbo/)、[权重打包工具](tools/stage_weights.py)以及 720p 超分运行时集成代码（`avatar/h3/recavsr720.py`）；托管在 Hugging Face 的 Joi 微调 720p 超分权重（`weights/recavsr_720p/`）同样采用 Apache License 2.0。
 - **MiniMax H3 材料及衍生内容**仍受 [MiniMax H3 社区许可协议及可接受使用政策](LICENSE-Model.txt)（上游原文见 [licenses/MiniMax-H3.txt](licenses/MiniMax-H3.txt)）约束。Apache 2.0 授权不覆盖受 H3 协议约束的推理代码及其修改、原始 H3 权重或衍生 Turbo 权重。H3 协议的适用地域不包括欧盟、英国、韩国及美国，使用、商用或再分发前请先核对相关条款。
 - **第三方组件**（含 `avatar/h3/recavsr/` 下基于 Apache License 2.0 集成的 ReCaVSR / Wan2.2 推理模块）保留各自原有许可与源文件声明，详见 [NOTICE](NOTICE) 与[第三方声明](THIRD_PARTY_NOTICES.md)。
 
@@ -281,7 +281,7 @@ https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
 
 ## 引用
 
-如果 **JOI C1-Avatar** 对你的研究或项目有所帮助，欢迎引用我们的论文（[arXiv:2612.35768](https://arxiv.org/abs/2612.35768)）：
+如果 **Joi C1-Avatar** 对你的研究或项目有所帮助，欢迎引用我们的论文（[arXiv:2612.35768](https://arxiv.org/abs/2612.35768)）：
 
 ```bibtex
 @misc{li2026joi1realtimecausal,

@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Project Page & Video Gallery
     url: https://joi.qq.com/
-    about: Explore JOI C1-Avatar demos and release updates
+    about: Explore Joi C1-Avatar demos and release updates
   - name: Hugging Face Model Repository
     url: https://huggingface.co/tencent/Joi-C1-Avatar
-    about: Download JOI C1-Avatar Turbo weights and view the model card
+    about: Download Joi C1-Avatar Turbo weights and view the model card

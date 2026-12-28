@@ -1,4 +1,4 @@
-# Modified for JOI Avatar, with external model paths and a single-GPU runtime.
+# Modified for Joi Avatar, with external model paths and a single-GPU runtime.
 """Streamed Qwen3-VL prompt encoder for Elite-44L.
 
 H3 only needs hidden state 50, so the encoder keeps the vision tower plus the first

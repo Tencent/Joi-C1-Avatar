@@ -1,13 +1,13 @@
 ---
 name: setup-joi-avatar-dsh
-description: Install, configure, or diagnose the JOI Avatar DSH Desktop/Web voice assistant plugin (assistant/). Use to create the isolated CPU Python environment, download Silero VAD, link the plugin into DSH, verify H3 WebSocket connectivity, or inspect avatar.log errors.
+description: Install, configure, or diagnose the Joi Avatar DSH Desktop/Web voice assistant plugin (assistant/). Use to create the isolated CPU Python environment, download Silero VAD, link the plugin into DSH, verify H3 WebSocket connectivity, or inspect avatar.log errors.
 ---
 
-# JOI Avatar DSH Plugin Setup
+# Joi Avatar DSH Plugin Setup
 
 Work in the `joi-avatar` repository checkout (the plugin and its local CPU bridge live under `assistant/`). If this skill is invoked outside the checkout, pass `--root PATH_TO_CHECKOUT` to `scripts/bootstrap.py`.
 
-This plugin is **CPU-only** (no PyTorch or CUDA needed locally). It connects to a JOI Avatar / H3 real-time WebSocket service — either the local Turbo service started via `python run.py serve` (`ws://127.0.0.1:8834/v1/realtime/video`, or `ws://<lan-ip>:8834/v1/realtime/video` when launched with `--host 0.0.0.0`) or a remote H3 deployment (`ws://<host>:<port>/v1/realtime/video` / `wss://<domain>/v1/realtime/video`).
+This plugin is **CPU-only** (no PyTorch or CUDA needed locally). It connects to a Joi Avatar / H3 real-time WebSocket service — either the local Turbo service started via `python run.py serve` (`ws://127.0.0.1:8834/v1/realtime/video`, or `ws://<lan-ip>:8834/v1/realtime/video` when launched with `--host 0.0.0.0`) or a remote H3 deployment (`ws://<host>:<port>/v1/realtime/video` / `wss://<domain>/v1/realtime/video`).
 
 ## Security rules
 

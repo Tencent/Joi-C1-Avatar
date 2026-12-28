@@ -1,6 +1,6 @@
 """Pure-CPU audio-only session compatible with the H3Session interface.
 
-Used when no H3 / JOI Avatar GPU WebSocket service is configured or when the
+Used when no H3 / Joi Avatar GPU WebSocket service is configured or when the
 user switches to audio-only mode.  TTS PCM (24 kHz mono s16le) is streamed
 directly over the DSH bridge WebSocket to the client's Web Audio player with
 near-zero buffering latency while keeping VAD, local ASR, Mem0, FrontDesk, and

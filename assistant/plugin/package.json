@@ -1,7 +1,7 @@
 {
   "name": "joi-avatar-dsh",
   "version": "0.5.0",
-  "description": "Floating JOI Avatar voice & desktop-control companion for DeepSeek Harness (supports H3 real-time video and zero-GPU TTS audio-only mode, local SenseVoice ASR, Mem0 memory, screen vision, and MiniSkydive-aligned macOS/Windows GUI control)",
+  "description": "Floating Joi Avatar voice & desktop-control companion for DeepSeek Harness (supports H3 real-time video and zero-GPU TTS audio-only mode, local SenseVoice ASR, Mem0 memory, screen vision, and MiniSkydive-aligned macOS/Windows GUI control)",
   "type": "module",
   "exports": {
     ".": "./index.js",

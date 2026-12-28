@@ -1,4 +1,4 @@
-"""Run a JOI C1-Avatar Turbo clip. Model and sample files live under JOI_MODEL_ROOT.
+"""Run a Joi C1-Avatar Turbo clip. Model and sample files live under JOI_MODEL_ROOT.
 
 352p (h3only352) GPU policy:
   - RTX 4090 (SM89): original configuration is completely unchanged.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-click installer for the JOI Avatar DSH Assistant plugin & local bridge."""
+"""One-click installer for the Joi Avatar DSH Assistant plugin & local bridge."""
 
 import argparse
 import os
@@ -217,7 +217,7 @@ def copy_to_clipboard(text: str) -> bool:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='一键安装 JOI Avatar DSH 插件与本地桥接服务')
+    parser = argparse.ArgumentParser(description='一键安装 Joi Avatar DSH 插件与本地桥接服务')
     parser.add_argument('--h3-url', default='', help='可选：原生 H3 WebSocket 地址（例如 ws://<host>:<port>/v1/realtime/video）')
     parser.add_argument('--api-key', default='', help='可选：DeepSeek 官方 API Key（也可后续在小窗界面里填）')
     parser.add_argument('--profile', default='', help='可选：指定 dsh CLI profile（如 desktop 或 web）')
@@ -245,7 +245,7 @@ def main():
     copied = False if linked else copy_to_clipboard(plugin_str)
 
     print('\n' + '=' * 66)
-    print('  JOI Avatar DSH 助手安装完成！')
+    print('  Joi Avatar DSH 助手安装完成！')
     print('=' * 66)
     if linked:
         print('  1. 已自动注册插件到 DSH，重启或重载 DSH Desktop 后启用 joi-avatar-dsh 即可。')

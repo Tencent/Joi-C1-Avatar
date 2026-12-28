@@ -1,5 +1,5 @@
 # Adapted from kopperx/ReCaVSR (Apache License 2.0).
-# Modified by Tencent / JOI Avatar.
+# Modified by Tencent / Joi Avatar.
 """FlashDecoder spatial-local GQA Triton kernel for streaming video decoding.
 
 Only spatial visibility changes; R=1/4 preserves the original temporal groups.
