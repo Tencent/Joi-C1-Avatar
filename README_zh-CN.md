@@ -233,12 +233,7 @@ python run.py infer --case 04 --cycles 3
 
 [`assistant/`](assistant/README.md) 提供了可选的纯 CPU 语音驱动数字人助手插件与本地桥接服务，面向 **DeepSeek Harness (DSH Desktop / CLI Web，AI 桌面/网页助手框架)**，同时也内置独立浏览器模式（`/avatar`），无需 DSH 也可单独体验：
 
-<p align="center">
-  <video src="docs/gallery/dsh_assistant_demo.mp4" poster="docs/gallery/dsh_assistant_demo_poster.webp" width="90%" controls playsinline>
-    <a href="docs/gallery/dsh_assistant_demo.mp4"><img src="docs/gallery/dsh_assistant_demo_poster.webp" width="90%" alt="JOI Avatar DSH 桌面语音数字人助手演示"></a>
-  </video>
-</p>
-<p align="center"><a href="docs/gallery/dsh_assistant_demo.mp4"><b>▶ 观看 / 下载 DSH 语音数字人演示视频（MP4，约 2 MB）</b></a></p>
+https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
 
 - **一键安装**：运行 `bash assistant/install.sh`（Windows 运行 `assistant\install.bat`），或调用安装 Skill [`skills/setup-joi-avatar-dsh`](skills/setup-joi-avatar-dsh/SKILL.md)，即可创建独立 CPU `.venv`、安装依赖、下载 Silero VAD ONNX 模型并生成本地配置。
 - **独立悬浮小窗**：支持 Document Picture-in-Picture / 独立弹窗（未开播前即可置顶，自动适配横/方/竖图比例），停靠在 DSH 对话窗口一侧，不遮挡主界面。

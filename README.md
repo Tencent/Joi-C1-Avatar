@@ -233,12 +233,7 @@ python run.py infer --case 04 --cycles 3
 
 [`assistant/`](assistant/README_en.md) is an optional **CPU-only** voice digital human companion plugin and local WebSocket bridge built for **DeepSeek Harness (DSH Desktop / CLI Web — an AI desktop/web agent harness)**, and also ships a standalone browser mode (`/avatar`) that works without DSH:
 
-<p align="center">
-  <video src="docs/gallery/dsh_assistant_demo.mp4" poster="docs/gallery/dsh_assistant_demo_poster.webp" width="90%" controls playsinline>
-    <a href="docs/gallery/dsh_assistant_demo.mp4"><img src="docs/gallery/dsh_assistant_demo_poster.webp" width="90%" alt="JOI Avatar DSH Desktop Assistant Demo"></a>
-  </video>
-</p>
-<p align="center"><a href="docs/gallery/dsh_assistant_demo.mp4"><b>▶ Watch / Download DSH Voice Avatar Demo (MP4, ~2 MB)</b></a></p>
+https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
 
 - **One-click setup**: run `bash assistant/install.sh` (or `assistant\install.bat` on Windows), or invoke the setup skill [`skills/setup-joi-avatar-dsh`](skills/setup-joi-avatar-dsh/SKILL.md), to create an isolated CPU `.venv`, install dependencies, download the Silero VAD ONNX model, and prepare local configuration.
 - **Independent mini window**: opens in a Document Picture-in-Picture / popup window (can be pinned on top even before starting) so it stays alongside your DSH chat without blocking it.
