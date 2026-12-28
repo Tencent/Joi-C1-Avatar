@@ -16,8 +16,9 @@ tags:
   <a href="https://joi.qq.com/">Project page</a> ·
   <a href="https://joi.qq.com/#demos">Video gallery</a> ·
   <a href="https://github.com/Tencent/Joi-C1-Avatar">Inference code</a> ·
+  <a href="https://arxiv.org/abs/2612.35768">arXiv:2612.35768</a> ·
   <a href="./manifest.json">SHA-256 manifest</a> ·
-  <a href="./LICENSE">MiniMax H3 License</a>
+  <a href="./LICENSE">License</a>
 </p>
 
 This repository hosts the **JOI C1-Avatar Turbo** inference weights for **RTX 4090 (24 GB)** and **RTX 50-series GPUs (≥ 16 GB VRAM)**. The release provides the Turbo 44-layer H3 LipSync backbone (`weights/turbo/avatar.pt`, W4A8; automatically converted on-the-fly to NVFP4 on RTX 50-series ≤ 16 GB GPUs and on RTX 5090 `recavsr720`), JOI's H3-fine-tuned TAEH3 lightweight video decoder (`weights/taeh3.safetensors`), and optional RTX 5090 720p ReCaVSR-5B fine-tuned super-resolution weights (`weights/recavsr_720p/`, Apache License 2.0). It supports lip-synced MP4 generation and live sessions from a portrait, speech and an optional motion prompt. Powered by MiniMax H3.
@@ -42,7 +43,7 @@ This repository hosts the **JOI C1-Avatar Turbo** inference weights for **RTX 40
 
 **This repository provides JOI C1-Avatar Turbo for RTX 4090 (24 GB) and RTX 50-series GPUs (≥ 16 GB VRAM).**
 
-This repository hosts `weights/turbo/avatar.pt`, JOI's H3-fine-tuned `weights/taeh3.safetensors`, and the optional Apache-2.0 RTX 5090 720p super-resolution weights under `weights/recavsr_720p/`. Check your access to the code and weights separately.
+This repository hosts `weights/turbo/avatar.pt`, JOI's H3-fine-tuned `weights/taeh3.safetensors`, and optional Apache-2.0 720p super-resolution weights under `weights/recavsr_720p/`.
 
 > **Why JOI ships a fine-tuned `taeh3.safetensors`**: The original upstream `madebyollin/taehv` TAEH3 checkpoint exhibits noticeable cyan/blue color casts on teeth and facial ringing artifacts when decoding MiniMax H3 video latents. JOI fine-tuned the TAEH3 decoder directly on H3 latents (same architecture, file size and decode speed, MIT-licensed base), removing the teeth color cast and improving reconstruction quality and temporal stability.
 
@@ -62,7 +63,7 @@ Start in the [code checkout](https://github.com/Tencent/Joi-C1-Avatar) with CPyt
 python skills/setup-joi-avatar-turbo/scripts/bootstrap.py install --scope upload
 ```
 
-Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. Run `hf auth login` if access is restricted. The installer downloads missing files from the sources above and verifies their SHA-256 digests.
+Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. Run `hf auth login` beforehand only if authentication is required. The installer downloads missing files from the sources above and verifies their SHA-256 digests.
 
 ```bash
 python run.py assets prepare --scope upload
@@ -87,6 +88,14 @@ For manual installation, keep these paths relative to `JOI_MODEL_ROOT` (default 
 - [ ] **JOI-Refiner** — Release the JOI-Refiner real-time video super-resolution & refinement code and weights.
 - [ ] **Lower-VRAM GPU support** — Support consumer GPUs with lower VRAM (< 16 GB).
 
+## Community
+
+Scan the QR code below to join the **Joi-C1-Avatar** WeChat community group for discussions, deployment help, and updates.
+
+<p align="center">
+  <img src="./wechat_group_qr.jpg" width="260" alt="Joi-C1-Avatar WeChat Group QR Code">
+</p>
+
 ## Citation
 
 If you find **JOI C1-Avatar** helpful in your research or projects, please consider citing our paper ([arXiv:2612.35768](https://arxiv.org/abs/2612.35768)):
@@ -105,6 +114,9 @@ If you find **JOI C1-Avatar** helpful in your research or projects, please consi
 
 ## License and responsible use
 
-The JOI team distributes its independently developed CLI, studio frontend, deployment tools, and fine-tuned ReCaVSR-5B 720p super-resolution weights (`weights/recavsr_720p/`, derived from Apache-2.0 `kopper/ReCaVSR` and `Wan-AI/Wan2.2-TI2V-5B`) under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). This model repository also contains the H3-derived Turbo checkpoint (`weights/turbo/avatar.pt`) and JOI's H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`, fine-tuned from [madebyollin/taehv](https://github.com/madebyollin/taehv) under the MIT License on H3 latents). The Apache code license does not cover H3-derived weights. The model agreement in [`LICENSE`](./LICENSE) applies to the H3-derived weights.
+- **MiniMax H3-derived Turbo backbone (`weights/turbo/avatar.pt`)**: Licensed under the **MiniMax H3 Community License Agreement** (see [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE); Tencent Modifications: Copyright © 2026 Tencent). The H3 agreement excludes the EU, UK, Republic of Korea and US from its applicable territory. Review its commercial, attribution and redistribution requirements before use.
+- **JOI H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`)**: Fine-tuned by JOI on H3 latents from [madebyollin/taehv](https://github.com/madebyollin/taehv) (Copyright (c) 2025 Ollin Boer Bohan, MIT License).
+- **JOI fine-tuned ReCaVSR-5B 720p super-resolution weights (`weights/recavsr_720p/`)**: Derived from Apache-2.0 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) and [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) (Copyright 2025 The Wan Team and The HuggingFace Team), distributed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (see `weights/recavsr_720p/LICENSE`).
+- **Accompanying code**: The JOI team distributes its independently developed CLI, studio frontend, deployment tools and 720p SR runtime integration under the Apache License 2.0 in the [code repository](https://github.com/Tencent/Joi-C1-Avatar). The Apache code license does not cover H3-derived weights.
 
-Read the [MiniMax H3 Community License Agreement](./LICENSE), its acceptable use policy and the [notice](./NOTICE) before use or redistribution. The agreement excludes the EU, UK, Republic of Korea and US from its applicable territory. Use portraits and speech with permission and clearly label generated media.
+Use portraits and speech with permission and clearly label generated media.

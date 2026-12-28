@@ -354,6 +354,7 @@ class PublicSources(unittest.TestCase):
                         "manifest.json",
                         ".gitattributes",
                         "joi-avatar.webp",
+                        "wechat_group_qr.jpg",
                         CHECKPOINT_NAME,
                     },
                 )

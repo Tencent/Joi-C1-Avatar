@@ -42,6 +42,9 @@ def resolve_model_license(root: Path = ROOT) -> Path:
 
 def write_metadata(bundle, files):
     shutil.copyfile(ROOT / "docs/gallery/joi-avatar.webp", bundle / "joi-avatar.webp")
+    qr = ROOT / "docs/gallery/wechat_group_qr.jpg"
+    if qr.is_file():
+        shutil.copyfile(qr, bundle / "wechat_group_qr.jpg")
     # The model package carries the model agreement, independently of the code license.
     shutil.copyfile(resolve_model_license(), bundle / "LICENSE")
     shutil.copyfile(ROOT / "licenses/MiniMax-H3-NOTICE.txt", bundle / "NOTICE")

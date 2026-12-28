@@ -50,7 +50,7 @@ jobs:
                   target = url.split("#", 1)[0]
                   if not target:
                       continue
-                  if rel == "tools/model_card.md" and target in ("./joi-avatar.webp", "./manifest.json", "./LICENSE", "./NOTICE"):
+                  if rel == "tools/model_card.md" and target in ("./joi-avatar.webp", "./wechat_group_qr.jpg", "./manifest.json", "./LICENSE", "./NOTICE"):
                       continue
                   if not (p.parent / target).resolve().exists():
                       broken.append((rel, url))
