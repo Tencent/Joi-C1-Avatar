@@ -349,6 +349,8 @@ class PublicSources(unittest.TestCase):
                     {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()},
                     {
                         "LICENSE",
+                        "LICENSE-Model.txt",
+                        "LICENSE_Code.txt",
                         "NOTICE",
                         "README.md",
                         "manifest.json",
@@ -363,6 +365,12 @@ class PublicSources(unittest.TestCase):
                 self.assertEqual(expected_model_license, ROOT / "LICENSE-Model.txt")
                 self.assertEqual(
                     (dest / "LICENSE").read_bytes(), expected_model_license.read_bytes()
+                )
+                self.assertEqual(
+                    (dest / "LICENSE-Model.txt").read_bytes(), (ROOT / "LICENSE-Model.txt").read_bytes()
+                )
+                self.assertEqual(
+                    (dest / "LICENSE_Code.txt").read_bytes(), (ROOT / "LICENSE_Code.txt").read_bytes()
                 )
                 self.assertNotEqual((dest / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
                 self.assertEqual(

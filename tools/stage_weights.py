@@ -46,7 +46,12 @@ def write_metadata(bundle, files):
     if qr.is_file():
         shutil.copyfile(qr, bundle / "wechat_group_qr.jpg")
     # The model package carries the model agreement, independently of the code license.
-    shutil.copyfile(resolve_model_license(), bundle / "LICENSE")
+    model_license = resolve_model_license()
+    shutil.copyfile(model_license, bundle / "LICENSE")
+    if (ROOT / "LICENSE-Model.txt").is_file():
+        shutil.copyfile(ROOT / "LICENSE-Model.txt", bundle / "LICENSE-Model.txt")
+    if (ROOT / "LICENSE_Code.txt").is_file():
+        shutil.copyfile(ROOT / "LICENSE_Code.txt", bundle / "LICENSE_Code.txt")
     shutil.copyfile(ROOT / "licenses/MiniMax-H3-NOTICE.txt", bundle / "NOTICE")
     if any(name.startswith(RECAVSR_DIR_NAME + "/") for name in files):
         recavsr_lic = ROOT / "avatar/h3/recavsr/LICENSE"

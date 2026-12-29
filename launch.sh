@@ -17,7 +17,8 @@ cd -- "$(dirname -- "$0")"
 #   --realtime 540   sr528 (default): H3 352p + Qualcomm QuickSRNet_Small 1.5x -> 960x528 (540p class, 29 FPS on 4090)
 #   --realtime 528   alias for sr528
 #   --realtime 352   h3only352: H3 352p native 640x352, no SR (h2/s1, clean 3, reuse 32)
-#   --realtime 720   recavsr720 (RTX 5090 32 GB): Full-44L H3 352p NVFP4 + TAEH3 + ReCaVSR-5B (W8A8 INT8-ConvRot + Wavelet-EMA) -> 1280x720 (~25-27 FPS)
+#   --realtime 720   recavsr720 (RTX 5090 / 5090 D 32 GB): H3 352p NVFP4 + TAEH3 + ReCaVSR-5B (W8A8 INT8-ConvRot + Wavelet-EMA) -> 1280x720
+#                    (Full-44L ~25-27 FPS on full RTX 5090; auto 5090d schedule + h264_nvenc ~27.1 FPS steady on RTX 5090 D)
 # Use --cycles 3 for a benchmark.
 export CUDA_VISIBLE_DEVICES="${GPU:-${CUDA_VISIBLE_DEVICES:-0}}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}" MKL_NUM_THREADS="${MKL_NUM_THREADS:-4}"

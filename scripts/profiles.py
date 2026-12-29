@@ -10,9 +10,11 @@ Profiles follow the Joi C1-Avatar Turbo 44-layer H3 LipSync s300 backbone (short
              0 ms Wavelet-EMA + CUDA Graph + FlashDecoder-S) -> 1280x720 / 720x1280 / 720x720.
              Default schedule is Full-44L (0 skip / 0 reuse / clean=1 / h4/s2) on full RTX 5090,
              and automatically selects the verified RTX 5090 D real-time schedule
-             (skip_s0=[4,6,8,11,12,18] / reuse=32 / clean=2 / h2/s1, ~25.4 FPS steady on 5090 D
-             without clean=3 hand blur) when GPU name matches RTX 5090 D. Override explicitly via
-             JOI_RECAVSR720_MODE=auto|full|balanced|5090d.
+             (skip_s0=[4,6,8,11,12,18] / reuse=32 / clean=2 / h2/s1 + auto h264_nvenc fallback
+             to libx264, ~27.1 FPS steady post-warmup / 25.4 FPS incl. first chunk, median chunk
+             640.2 ms on RTX 5090 D without clean=3 hand blur) when GPU name matches RTX 5090 D.
+             Override explicitly via JOI_RECAVSR720_MODE=auto|full|balanced|5090d and
+             JOI_VIDEO_CODEC=auto|nvenc|x264.
 
 Note on RTX 50-series 352p P0 low-VRAM mode (see scripts/h3_runtime_opt.py):
   - RTX 4090 (SM89): sr528 and h3only352 runtime configuration is unchanged.
@@ -117,6 +119,24 @@ def resolve_recavsr720_mode(gpu_name=None, env=None):
     if raw == "full":
         return "full"
     raise ValueError(f"JOI_RECAVSR720_MODE must be 'auto', 'full', 'balanced', or '5090d', got {raw!r}")
+
+
+def resolve_video_codec(profile=DEFAULT_PROFILE, *, gpu_name=None, env=None):
+    """Resolve JOI_VIDEO_CODEC (auto | nvenc | x264) into 'nvenc' or 'x264'.
+
+    In auto mode, RTX 5090 D running recavsr720 prefers h264_nvenc (with automatic fallback
+    to libx264 if NVENC is unavailable) to keep CPU contention low; all other profiles/GPUs
+    default to x264 for backwards compatibility.
+    """
+    source = os.environ if env is None else env
+    raw = (source.get("JOI_VIDEO_CODEC") or "auto").strip().lower()
+    if raw in ("", "auto"):
+        return "nvenc" if (profile == "recavsr720" and is_rtx_5090_d(gpu_name)) else "x264"
+    if raw in ("nvenc", "h264_nvenc"):
+        return "nvenc"
+    if raw in ("x264", "libx264"):
+        return "x264"
+    raise ValueError(f"JOI_VIDEO_CODEC must be 'auto', 'nvenc', or 'x264', got {raw!r}")
 
 
 def schedule(profile=DEFAULT_PROFILE, live=False, *, gpu_name=None, env=None):

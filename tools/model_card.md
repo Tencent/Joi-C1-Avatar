@@ -21,11 +21,11 @@ tags:
   <a href="./LICENSE">License</a>
 </p>
 
-This repository hosts the **Joi C1-Avatar Turbo** inference weights for **RTX 4090 (24 GB)** and **RTX 50-series GPUs (≥ 16 GB VRAM)**. The release provides the Turbo 44-layer H3 LipSync backbone (`weights/turbo/avatar.pt`, W4A8; automatically converted on-the-fly to NVFP4 on RTX 50-series ≤ 16 GB GPUs and on RTX 5090 `recavsr720`), Joi's H3-fine-tuned TAEH3 lightweight video decoder (`weights/taeh3.safetensors`), and optional RTX 5090 720p ReCaVSR-5B fine-tuned super-resolution weights (`weights/recavsr_720p/`, Apache License 2.0). It supports lip-synced MP4 generation and live sessions from a portrait, speech and an optional motion prompt. Powered by MiniMax H3.
+This repository hosts the **Joi C1-Avatar Turbo** inference weights for consumer GPUs (**RTX 4090 24 GB** and **RTX 50-series ≥ 16 GB VRAM**). The release provides the Turbo 44-layer H3 LipSync backbone (`weights/turbo/avatar.pt`, W4A8; automatically converted on-the-fly to NVFP4 on RTX 50-series ≤ 16 GB GPUs and on RTX 5090 / 5090 D `recavsr720`), Joi's H3-fine-tuned TAEH3 lightweight video decoder (`weights/taeh3.safetensors`), and optional RTX 5090 / 5090 D 720p ReCaVSR-5B fine-tuned super-resolution weights (`weights/recavsr_720p/`, Apache License 2.0). Powered by MiniMax H3, it supports real-time lip-synced streaming and long-horizon live sessions from a single portrait, speech, and optional motion prompts.
 
-- **Joi C1-Avatar Turbo** — Real-time consumer-GPU edition supporting **RTX 4090 (24 GB)** and **RTX 50-series GPUs (≥ 16 GB VRAM)**, delivering fast generation with high visual quality.
-- **Joi C1-Avatar (Standard)** — High-definition 720p real-time edition for **1 × H800 / H100 / H200** GPU.
-- **Joi C1-Avatar Pro** — Cloud service (**Coming soon**).
+- **⚡ Single-GPU Real-Time Streaming** — Runs real-time streaming on a single consumer GPU with low-latency startup and live speech/prompt updates.
+- **♾️ Long-Horizon Stability Without Drift** — Causal KV-cache anchoring with periodic clean-KV refresh keeps identity, gaze, lighting, and clothing coherent across minutes-long continuous streams.
+- **🎬 Expressive Lip-Sync & Multi-Style Fidelity** — Tight lip sync for speech and singing, natural gestures and micro-expressions across photorealistic portraits, 3D/anime avatars, and stylized pets.
 
 ## Real-time inference performance
 
@@ -50,7 +50,7 @@ This repository hosts `weights/turbo/avatar.pt`, Joi's H3-fine-tuned `weights/ta
 | Source | What you need |
 | --- | --- |
 | [Tencent/Joi-C1-Avatar](https://github.com/Tencent/Joi-C1-Avatar) | Inference CLI, local studio, streaming API and setup skill |
-| [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) | Turbo 44-layer H3 backbone (`weights/turbo/avatar.pt`), Joi H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`, derived from [madebyollin/taehv](https://github.com/madebyollin/taehv)), and optional RTX 5090 720p ReCaVSR-5B super-resolution weights (`weights/recavsr_720p/`, Apache-2.0, derived from [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) & [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B)) |
+| [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) | Turbo 44-layer H3 backbone (`weights/turbo/avatar.pt`), Joi H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`, derived from [madebyollin/taehv](https://github.com/madebyollin/taehv)), and optional RTX 5090 / 5090 D 720p ReCaVSR-5B super-resolution weights (`weights/recavsr_720p/`, Apache-2.0, derived from [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) & [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B)) |
 | [MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc) | Video and audio VAEs, processor files and text shard 14 for the vision tower |
 | [Unsloth Qwen3-VL-32B](https://huggingface.co/unsloth/Qwen3-VL-32B-Instruct-GGUF/blob/b9262a359f54dead8e2609f6146e2fc3398fd0d9/Qwen3-VL-32B-Instruct-Q4_K_M.gguf) | Q4_K_M GGUF, converted to a local layer cache on first use |
 | [Qualcomm AIMET Model Zoo](https://github.com/quic/aimet-model-zoo) | `QuickSRNet_Small 1.5x` (BSD 3-Clause, downloaded directly from upstream and converted locally; not redistributed here) |
@@ -70,7 +70,7 @@ python run.py assets prepare --scope upload
 python run.py infer --image portrait.png --audio speech.wav --out outputs/turbo
 python run.py serve --open
 
-# For RTX 5090 (32 GB) real-time 720p (--profile recavsr720):
+# For RTX 5090 / 5090 D (32 GB) real-time 720p (--profile recavsr720; 5090 D auto-selects 5090d schedule + nvenc):
 python run.py assets prepare --scope upload --profile recavsr720
 python run.py infer --profile recavsr720 --image portrait.png --audio speech.wav --out outputs/turbo
 python run.py serve --profile recavsr720 --open
@@ -114,9 +114,9 @@ If you find **Joi C1-Avatar** helpful in your research or projects, please consi
 
 ## License and responsible use
 
-- **MiniMax H3-derived Turbo backbone (`weights/turbo/avatar.pt`)**: Licensed under the **MiniMax H3 Community License Agreement** (see [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE); Tencent Modifications: Copyright © 2026 Tencent). The H3 agreement excludes the EU, UK, Republic of Korea and US from its applicable territory. Review its commercial, attribution and redistribution requirements before use.
+- **MiniMax H3-derived Turbo backbone (`weights/turbo/avatar.pt`)**: Licensed under the **MiniMax H3 Community License Agreement** (see [`LICENSE`](./LICENSE), [`LICENSE-Model.txt`](./LICENSE-Model.txt), and [`NOTICE`](./NOTICE); Tencent Modifications: Copyright © 2026 Tencent). The H3 agreement excludes the EU, UK, Republic of Korea and US from its applicable territory. Review its commercial, attribution and redistribution requirements before use.
 - **Joi H3-fine-tuned TAEH3 decoder (`weights/taeh3.safetensors`)**: Fine-tuned by Joi on H3 latents from [madebyollin/taehv](https://github.com/madebyollin/taehv) (Copyright (c) 2025 Ollin Boer Bohan, MIT License).
 - **Joi fine-tuned ReCaVSR-5B 720p super-resolution weights (`weights/recavsr_720p/`)**: Derived from Apache-2.0 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) and [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) (Copyright 2025 The Wan Team and The HuggingFace Team), distributed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (see `weights/recavsr_720p/LICENSE`).
-- **Accompanying code**: The Joi team distributes its independently developed CLI, studio frontend, deployment tools and 720p SR runtime integration under the Apache License 2.0 in the [code repository](https://github.com/Tencent/Joi-C1-Avatar). The Apache code license does not cover H3-derived weights.
+- **Accompanying code**: The Joi team distributes its independently developed CLI, studio frontend, deployment tools and 720p SR runtime integration under the Apache License 2.0 (see [`LICENSE_Code.txt`](./LICENSE_Code.txt)) in the [code repository](https://github.com/Tencent/Joi-C1-Avatar). The Apache code license does not cover H3-derived weights.
 
 Use portraits and speech with permission and clearly label generated media.

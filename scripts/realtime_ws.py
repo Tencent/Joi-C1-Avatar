@@ -70,7 +70,9 @@ from profiles import (
     SHA44,
     SHA_QUICKSR,
     output_dimensions,
+    resolve_recavsr720_mode,
     resolve_recavsr_dir,
+    resolve_video_codec,
     schedule,
     target_latent_hw,
 )
@@ -341,11 +343,13 @@ class EncodedFragment:
 class RealtimeMuxer:
     """Fragmented MP4 muxer with per-batch flushing and tfdt-shifted splice resets."""
 
-    def __init__(self, width: int, height: int, audio_rate: int = 24000, audio_channels: int = 1):
+    def __init__(self, width: int, height: int, audio_rate: int = 24000, audio_channels: int = 1, *, codec: str | None = None):
         self.width = int(width)
         self.height = int(height)
         self.audio_rate = int(audio_rate)
         self.audio_channels = int(audio_channels)
+        self._codec_pref = codec
+        self.video_codec = "libx264"
         self.frames = 0
         self.samples = 0
         self.splice_id = 0
@@ -367,58 +371,74 @@ class RealtimeMuxer:
     def _open_container(self, *, capture_init: bool) -> None:
         from run_realtime_loop import _avformat_ctx_ptr, _resolve_ffmpeg_flush
 
-        self._buf.clear()
         self._flush_fns = _resolve_ffmpeg_flush()
         movflags = (
             "empty_moov+frag_custom+default_base_moof"
             if self._flush_fns
             else "empty_moov+frag_keyframe+default_base_moof"
         )
-        self._container = av.open(
-            self,
-            "w",
-            format="mp4",
-            options={
-                "movflags": movflags,
-                "video_track_timescale": str(VIDEO_TIMESCALE),
-                "max_interleave_delta": "30000",
-            },
-        )
-        self._ctx_ptr = _avformat_ctx_ptr(self._container) if self._flush_fns else None
-        self._container.metadata["comment"] = "AI-generated video | Joi Avatar | Powered by MiniMax H3"
-        codec_pref = os.getenv("JOI_VIDEO_CODEC", "x264").strip().lower()
-        use_nvenc = codec_pref in ("nvenc", "h264_nvenc")
+        codec_pref = (
+            self._codec_pref if self._codec_pref is not None else os.getenv("JOI_VIDEO_CODEC", "x264")
+        ).strip().lower()
+        want_nvenc = codec_pref in ("nvenc", "h264_nvenc")
         keyint = 34 if self._flush_fns else 16
         self.keyint = keyint
-        if use_nvenc:
+        attempts = (True, False) if want_nvenc else (False,)
+        for use_nvenc in attempts:
+            self._buf.clear()
+            container = None
             try:
-                self._video = self._container.add_stream("h264_nvenc", rate=FPS)
-                self._video.width, self._video.height = self.width, self.height
-                self._video.pix_fmt = "yuv420p"
-                self._video.options = {
-                    "preset": "p1",
-                    "tune": "ll",
-                    "rc": "constqp",
-                    "qp": "20",
-                    "bf": "0",
-                    "g": str(keyint),
-                }
+                container = av.open(
+                    self,
+                    "w",
+                    format="mp4",
+                    options={
+                        "movflags": movflags,
+                        "video_track_timescale": str(VIDEO_TIMESCALE),
+                        "max_interleave_delta": "30000",
+                    },
+                )
+                self._ctx_ptr = _avformat_ctx_ptr(container) if self._flush_fns else None
+                container.metadata["comment"] = "AI-generated video | Joi Avatar | Powered by MiniMax H3"
+                if use_nvenc:
+                    video = container.add_stream("h264_nvenc", rate=FPS)
+                    video.width, video.height = self.width, self.height
+                    video.pix_fmt = "yuv420p"
+                    video.options = {
+                        "preset": "p1",
+                        "tune": "ll",
+                        "rc": "constqp",
+                        "qp": "20",
+                        "bf": "0",
+                        "g": str(keyint),
+                    }
+                else:
+                    video = container.add_stream("libx264", rate=FPS)
+                    video.width, video.height = self.width, self.height
+                    video.pix_fmt = "yuv420p"
+                    video.options = {
+                        "preset": "ultrafast",
+                        "tune": "zerolatency",
+                        "crf": "20",
+                        "x264-params": f"keyint={keyint}:min-keyint={keyint}:scenecut=0:bframes=0",
+                    }
+                    video.codec_context.thread_count = 4
+                audio = container.add_stream("aac", rate=self.audio_rate)
+                audio.layout = "mono" if self.audio_channels == 1 else "stereo"
+                container.start_encoding()
+                self._container = container
+                self._video = video
+                self._audio = audio
+                self.video_codec = "h264_nvenc" if use_nvenc else "libx264"
+                break
             except Exception:
-                use_nvenc = False
-        if not use_nvenc:
-            self._video = self._container.add_stream("libx264", rate=FPS)
-            self._video.width, self._video.height = self.width, self.height
-            self._video.pix_fmt = "yuv420p"
-            self._video.options = {
-                "preset": "ultrafast",
-                "tune": "zerolatency",
-                "crf": "20",
-                "x264-params": f"keyint={keyint}:min-keyint={keyint}:scenecut=0:bframes=0",
-            }
-            self._video.codec_context.thread_count = 4
-        self._audio = self._container.add_stream("aac", rate=self.audio_rate)
-        self._audio.layout = "mono" if self.audio_channels == 1 else "stereo"
-        self._container.start_encoding()
+                if container is not None:
+                    try:
+                        container.close()
+                    except Exception:
+                        pass
+                if not use_nvenc:
+                    raise
         init_bytes = bytes(self._buf)
         self._buf.clear()
         if capture_init and init_bytes:
@@ -812,7 +832,7 @@ class RealtimeRuntime:
                 sr_name,
                 opt.ws_cuda_pool_gib,
                 (
-                    "recavsr720_5090"
+                    f"recavsr720_{resolve_recavsr720_mode(gpu_name=torch.cuda.get_device_name(0) if torch.cuda.is_available() else None)}"
                     if target_profile == "recavsr720"
                     else (
                         "50series_le16g_nvfp4"
@@ -1482,7 +1502,14 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
     sess.prompts.activate(sess.initial_prompt, init_embeds, init_tags, _submit_prompt_encode)
 
     # Open muxer to know exact codec mime_type and send video.start + input.ready + video.init!
-    muxer = RealtimeMuxer(out_w, out_h, audio_rate=sess.pcm_format.sample_rate, audio_channels=sess.pcm_format.channels)
+    preferred_codec = resolve_video_codec(sess.profile, gpu_name=gpu_name)
+    muxer = RealtimeMuxer(
+        out_w,
+        out_h,
+        audio_rate=sess.pcm_format.sample_rate,
+        audio_channels=sess.pcm_format.channels,
+        codec=preferred_codec,
+    )
     start_cfg = {
         "width": out_w,
         "height": out_h,

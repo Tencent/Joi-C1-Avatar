@@ -97,9 +97,9 @@ For single-GPU **RTX 5090 / 5090 D (32 GB, SM120)** real-time 720p (`--profile r
 hf download tencent/Joi-C1-Avatar --include "weights/recavsr_720p/*" --local-dir .
 ```
 
-Usage after preparation (`--profile recavsr720` or `--realtime 720`; see [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md) for full RTX 5090 environment variables, VRAM guidance, and first-run `torch.compile` warmup notes):
+Usage after preparation (`--profile recavsr720` or `--realtime 720`; see [`docs/rtx5090d.md`](rtx5090d.md) and [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md) for full RTX 5090 / 5090 D parameters, VRAM guidance, and first-run `torch.compile` warmup notes):
 
-准备完成后按以下方式使用（`--profile recavsr720` 或 `--realtime 720`；完整的 RTX 5090 环境变量、显存要求与首次 `torch.compile` 预热说明见 [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md)）：
+准备完成后按以下方式使用（`--profile recavsr720` 或 `--realtime 720`；完整的 RTX 5090 / 5090 D 推理参数、实测数据、显存要求与首次 `torch.compile` 预热说明见 [`docs/rtx5090d.md`](rtx5090d.md) 与 [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md)）：
 
 ```bash
 python run.py assets verify --scope upload --profile recavsr720

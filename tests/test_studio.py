@@ -25,6 +25,7 @@ from profiles import (
     output_dimensions,
     resolve_profile,
     resolve_recavsr_dir,
+    resolve_video_codec,
     schedule,
     target_latent_hw,
 )
@@ -121,6 +122,20 @@ class Launcher(unittest.TestCase):
             schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={"JOI_RECAVSR720_MODE": "full"}),
             dict(size=352, reuse=0, clean=1, history=4, sink=2, sr="recavsr_720p", skip_s0=[]),
         )
+        # Video codec auto-routing: RTX 5090 D on recavsr720 prefers nvenc (with runtime libx264 fallback)
+        self.assertEqual(resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={}), "nvenc")
+        self.assertEqual(resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090", env={}), "x264")
+        self.assertEqual(resolve_video_codec("sr528", gpu_name="NVIDIA GeForce RTX 5090 D", env={}), "x264")
+        self.assertEqual(
+            resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={"JOI_VIDEO_CODEC": "x264"}),
+            "x264",
+        )
+        self.assertEqual(
+            resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090", env={"JOI_VIDEO_CODEC": "nvenc"}),
+            "nvenc",
+        )
+        with self.assertRaises(ValueError):
+            resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={"JOI_VIDEO_CODEC": "av1"})
         self.assertEqual(schedule("sr528", live=True), schedule("sr528"))
         self.assertEqual(schedule("h3only352", live=True), schedule("h3only352"))
         self.assertEqual(schedule("recavsr720", live=True), schedule("recavsr720"))

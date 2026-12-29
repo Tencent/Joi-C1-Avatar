@@ -2,41 +2,97 @@
 <h1 align="center">Joi C1-Avatar: Real-Time Streaming Avatars on a Single Consumer GPU</h1>
 
 <p align="center">
-  <a href="https://github.com/Tencent/Joi-C1-Avatar/stargazers"><img src="https://img.shields.io/github/stars/Tencent/Joi-C1-Avatar?style=flat&amp;logo=github&amp;label=Stars&amp;color=1F2328" alt="GitHub stars"></a>
-  <a href="https://joi.qq.com/"><img src="https://img.shields.io/badge/Project-joi.qq.com-1478E8?style=flat" alt="Joi project page"></a>
-  <a href="https://huggingface.co/tencent/Joi-C1-Avatar"><img src="https://img.shields.io/badge/Hugging%20Face-Turbo-F3B61F?logo=huggingface&amp;logoColor=white" alt="Hugging Face weights"></a>
-  <a href="https://joi.qq.com/#demos"><img src="https://img.shields.io/badge/Watch-Video%20Gallery-7954D1?logo=youtube&amp;logoColor=white" alt="Project videos"></a>
-  <a href="LICENSE_Code.txt"><img src="https://img.shields.io/badge/Joi%20Code-Apache%202.0-187C70" alt="Joi code · Apache License 2.0"></a>
-  <a href="LICENSE-Model.txt"><img src="https://img.shields.io/badge/Model-MiniMax%20H3-495C82" alt="Model · MiniMax H3 Community License"></a>
+  <b>English</b> · <a href="README_zh-CN.md">简体中文</a>
 </p>
 
-<p align="center"><b>English</b> · <a href="README_zh-CN.md">简体中文</a>　 · 　<a href="#live-demo-real-time-voice-avatar--desktop-assistant">Live demo</a> · <a href="#install-and-launch-with-an-ai-assistant">AI setup &amp; skills</a> · <a href="#quick-start">Quick start</a> · <a href="docs/prompts.md">Prompt guide</a> · <a href="docs/weights.md">Weight guide</a> · <a href="docs/service.md">Local API</a></p>
+<p align="center">
+  <a href="https://github.com/Tencent/Joi-C1-Avatar/stargazers"><img src="https://img.shields.io/github/stars/Tencent/Joi-C1-Avatar?style=flat&amp;logo=github&amp;label=Stars&amp;color=1F2328" height="20" alt="GitHub stars"></a>
+  <a href="https://joi.qq.com/"><img src="https://img.shields.io/badge/Project-joi.qq.com-1478E8?style=flat" height="20" alt="Joi project page"></a>
+  <a href="https://arxiv.org/abs/2612.35768"><img src="https://img.shields.io/badge/Technical%20Report-arXiv-B31B1B?style=flat&amp;logo=arxiv&amp;logoColor=white" height="20" alt="arXiv paper"></a>
+  <a href="https://huggingface.co/tencent/Joi-C1-Avatar"><img src="https://img.shields.io/badge/Model-Hugging%20Face-F3B61F?style=flat&amp;logo=huggingface&amp;logoColor=white" height="20" alt="Hugging Face weights"></a>
+  <a href="https://joi.qq.com/#demos"><img src="https://img.shields.io/badge/Watch-Video%20Gallery-7954D1?style=flat&amp;logo=youtube&amp;logoColor=white" height="20" alt="Project videos"></a>
+  <a href="LICENSE_Code.txt"><img src="https://img.shields.io/badge/Joi%20Code-Apache%202.0-187C70?style=flat" height="20" alt="Joi code · Apache License 2.0"></a>
+  <a href="LICENSE-Model.txt"><img src="https://img.shields.io/badge/Model-MiniMax%20H3-495C82?style=flat" height="20" alt="Model · MiniMax H3 Community License"></a>
+</p>
 
-Give **Joi Avatar** a portrait and a voice recording. Generate a lip-synced MP4, or start a live session and change the speech or motion prompt as the avatar performs. The available Turbo runtime is powered by MiniMax H3.
+<p align="center">
+  <a href="#key-features">Key Features</a> · <a href="#demos">Demos</a> · <a href="#performance">Performance</a> · <a href="#architecture">Architecture</a> · <a href="#prompting">Prompting</a> · <a href="#quick-start">Quick Start</a> · <a href="#ai-assistant-setup">AI Setup</a>
+</p>
 
-- **Joi C1-Avatar Turbo** — Real-time consumer-GPU edition supporting **RTX 4090 (24 GB)** and **RTX 50-series GPUs (≥ 16 GB VRAM)**, delivering fast generation with high visual quality.
-- **Joi C1-Avatar (Standard)** — High-definition 720p real-time edition for **1 × H800 / H100 / H200** GPU.
-- **Joi C1-Avatar Pro** — Cloud service (**Coming soon**).
+<p align="justify"><strong>Joi C1-Avatar</strong> is a real-time causal streaming digital human generation model built on <strong>MiniMax H3</strong>. Starting from a single portrait and streaming audio, it generates continuous, lip-synced video one chunk at a time — supporting live speech replacement, on-the-fly motion prompting, and sustained long-horizon performance on a <strong>single consumer GPU</strong>.</p>
 
-**Code and models ship separately.** The Joi team independently develops the CLI, local studio, setup and verification tools under the [Apache License 2.0](LICENSE_Code.txt). The inference pipeline uses MiniMax H3. H3 materials and the [Turbo weights](https://huggingface.co/tencent/Joi-C1-Avatar) are subject to the [MiniMax H3 Community License](LICENSE-Model.txt).
+<a id="key-features"></a>
+## ✨ Key Features
 
-## Live Demo: Real-Time Voice Avatar & Desktop Assistant
+- **⚡ Single-GPU Real-Time Streaming.** **Joi C1-Avatar Turbo** delivers real-time streaming on a **single consumer GPU** — enabling low-latency startup and responsive mid-stream speech and motion updates without multi-GPU clusters. See the [Live Interactive Demo](#live-demo) and [Performance Table](#performance).
+- **♾️ Long-Horizon Stability Without Drift.** Designed for continuous, unbounded live streaming rather than isolated short clips. Causal KV-cache anchoring with periodic clean-KV refresh keeps facial identity, gaze, lighting, and clothing coherent across minutes-long sessions and repeated prompt switches. See [Long-Horizon Stability](#long-horizon-stability).
+- **🎬 Expressive Lip-Sync & Multi-Style Fidelity.** Tight audio-visual lip synchronization for speech and singing, lively facial micro-expressions and hand gestures, and broad generalization across photorealistic portraits, 3D/anime avatars, and stylized pets. See the [Visual Quality Showcase](#visual-quality).
 
-End-to-end showcase powered by Joi C1-Avatar and the [`assistant/`](assistant/README_en.md) DSH plugin — real-time lip-sync and gesture control, casual voice chat, background agent weather search, and autonomous desktop control (opening Calendar to add a reminder).
+## 📣 Latest News
+
+- **[2026-12]** Open-sourced **Joi C1-Avatar Turbo** inference runtime and weights ([`tencent/Joi-C1-Avatar`](https://huggingface.co/tencent/Joi-C1-Avatar)), together with the local Studio / Live WebSocket service, CPU-only **DSH Desktop Voice Avatar Companion** (`assistant/`), and one-click AI setup skills (`$setup-joi-avatar-turbo`, `$setup-joi-avatar-dsh`).
+- **[2026-12]** Published our technical report: *Joi 1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence* ([arXiv:2612.35768](https://arxiv.org/abs/2612.35768)).
+
+<a id="demos"></a>
+## 🎬 Demo & Visual Showcase
+
+<a id="live-demo"></a>
+### 1. Live Interactive Streaming & Real-Time Response
+
+<table>
+<tbody>
+<tr>
+<td align="center" valign="top" width="58%">
 
 https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
 
-<p align="center"><a href="#2-dsh-voice-avatar-plugin-setup-joi-avatar-dsh"><b>Try it with $setup-joi-avatar-dsh</b></a> · <a href="assistant/README_en.md">Assistant guide</a> · <a href="#dsh-desktop-voice-avatar-assistant-plugin">Feature overview</a></p>
+</td>
+<td align="left" valign="middle" width="42%">
+<p>End-to-end continuous session powered by <strong>Joi C1-Avatar</strong> and the <a href="assistant/README_en.md"><code>assistant/</code></a> voice companion — keeping steady real-time lip sync and natural gestures across voice chat, live web lookup, and autonomous desktop control.</p>
+<ul>
+<li><b>Real-time speed:</b> 29 fps on 1 × RTX 4090 / 50-series (≥ 16 GB)</li>
+<li><b>Live interactivity:</b> On-the-fly speech replacement, dynamic motion prompts, and zero-restart continuous streaming</li>
+<li><b>Try it:</b> <a href="#ai-assistant-setup"><code>$setup-joi-avatar-dsh</code></a> · <a href="assistant/README_en.md">Assistant Guide</a></li>
+</ul>
+</td>
+</tr>
+</tbody>
+</table>
 
-## Real-time inference performance
+<a id="long-horizon-stability"></a>
+### 2. Long-Horizon Stability · Zero-Drift Streaming
 
-| Model | GPU configuration | Resolution | Generation speed | Availability |
-| --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50-series (≥ 16 GB) | **360p → 540p** | Real-time (**29 fps**) | Open-source (this repo) |
-| **Joi C1-Avatar** (Standard) | 1 × H800 / H100 / H200 | **360p → 720p** (requires Joi-Refiner) | Real-time (**25 fps**) | Coming soon |
-| **Joi C1-Avatar Pro** | Cloud service | High-definition | Real-time | Coming soon |
+Set the portrait once at the start of a session and keep streaming continuously. Causal sink anchoring and periodic clean-KV refresh prevent color drift, facial degradation, and motion collapse even across **minutes-long continuous takes and dozens of consecutive prompt changes**.
 
-<p align="center"><a href="https://joi.qq.com/#tiers"><b>▶ Click here for more visual results (joi.qq.com/#tiers) ↗</b></a></p>
+<!-- Optional: upload a multi-timestamp long-stream clip (e.g., 00:05 · 00:45 · 01:30 · 02:00+) and paste its GitHub user-attachments URL here -->
+
+- **Continuous identity & lighting lock** — Preserves fine facial structure, eye gaze, hair/clothing texture, and lighting across long sessions without re-anchoring artifacts.
+- **Smooth live transitions** — Seamlessly switches between idle breathing, conversational speech, singing, and expressive hand gestures within a single continuous stream.
+- **Full long-stream recordings** — [▶ Watch 130 s multi-prompt zero-drift long streams on joi.qq.com/#demos ↗](https://joi.qq.com/#demos)
+
+<a id="visual-quality"></a>
+### 3. Multi-Style & Multi-Tier Visual Quality
+
+From stylized 3D/anime characters and cartoon pets to photorealistic stage singing and cinematic close-ups — consistent identity, crisp facial texture, and accurate lip-sync across aspect ratios (`1:1`, `16:9`, `9:16`).
+
+<!-- Optional: 3-column inline MP4 wall (uncomment after uploading 3 short clips to GitHub user-attachments)
+<table>
+<thead>
+<tr>
+<th align="center" width="33%">Live Stage Singing</th>
+<th align="center" width="33%">3D / Stylized Character</th>
+<th align="center" width="33%">Expressive Dialogue & Gestures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="center" valign="top" width="33%">URL_1</td>
+<td align="center" valign="top" width="33%">URL_2</td>
+<td align="center" valign="top" width="33%">URL_3</td>
+</tr>
+</tbody>
+</table>
+-->
 
 <p align="center">
   <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 4090 Turbo (540p) — Stylized avatar comparison"></a>
@@ -46,8 +102,10 @@ https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
   <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_realistic.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 4090 Turbo (540p) — Live stage singing comparison"></a>
 </p>
 
+<p align="center"><a href="https://joi.qq.com/#tiers"><b>▶ Explore more side-by-side visual results (joi.qq.com/#tiers) ↗</b></a></p>
+
 <details>
-<summary><b>Direct links to all 6 curated multi-tier clips</b></summary>
+<summary><b>Direct links to 6 curated multi-tier clips (1:1 &amp; 16:9)</b></summary>
 
 | Clip | Aspect | Pro (1080p) | Standard (1080p) | 4090 Turbo (540p) |
 | --- | :---: | :---: | :---: | :---: |
@@ -60,156 +118,39 @@ https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
 
 </details>
 
-## Repositories and weights
+<a id="performance"></a>
+## ⚡ Real-Time Inference Performance
 
-**This repository currently provides Joi C1-Avatar Turbo for RTX 4090 (24 GB) and RTX 50-series GPUs (≥ 16 GB VRAM).**
+This repository open-sources **Joi C1-Avatar Turbo** for consumer GPUs, alongside our upcoming **Standard** and **Pro** tiers:
 
-The local code checkout contains the inference runtime; setup downloads the required model files from their respective sources and verifies their [SHA-256 digests](scripts/turbo_assets.json). The Turbo weights are hosted at [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) on Hugging Face, or you can place your own locally verified Turbo weights under `JOI_MODEL_ROOT`.
+| Model | GPU configuration | Resolution | Generation speed | Availability |
+| --- | --- | --- | --- | --- |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50-series (≥ 16 GB) | **360p → 540p** | Real-time (**29 fps**) | Open-source (this repo) |
+| **Joi C1-Avatar** (Standard) | 1 × H800 / H100 / H200 | **360p → 720p** (requires Joi-Refiner) | Real-time (**25 fps**) | Coming soon |
+| **Joi C1-Avatar Pro** | Cloud service | High-definition | Real-time | Coming soon |
 
-| Source | Required files | Destination under the model directory |
-| --- | --- | --- |
-| [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) | [H3 · W4A8](https://huggingface.co/tencent/Joi-C1-Avatar/blob/main/weights/turbo/avatar.pt) & [H3-fine-tuned TAEH3](https://huggingface.co/tencent/Joi-C1-Avatar/blob/main/weights/taeh3.safetensors) (fine-tuned by Joi on H3 latents to fix upstream cyan/blue teeth color cast & facial artifacts); optional 720p SR weights (see [weight guide](docs/weights.md)) | `weights/turbo/` & `weights/` |
-| [MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc) | [Video VAE](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc/vae), [audio VAE](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc/audio_vae), [processor files and text shard 14](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc/text_encoder) | `models/MiniMax-H3/` |
-| [Unsloth Qwen3-VL-32B](https://huggingface.co/unsloth/Qwen3-VL-32B-Instruct-GGUF) | [Q4_K_M GGUF](https://huggingface.co/unsloth/Qwen3-VL-32B-Instruct-GGUF/blob/b9262a359f54dead8e2609f6146e2fc3398fd0d9/Qwen3-VL-32B-Instruct-Q4_K_M.gguf) | `models/` |
-| [Qualcomm AIMET Model Zoo](https://github.com/quic/aimet-model-zoo) | [QuickSRNet_Small 1.5×](https://github.com/quic/aimet-model-zoo/releases/download/phase_2_january_artifacts/quicksrnet_small_1.5x_checkpoint_float32.pth.tar) (BSD 3-Clause, auto-converted locally for default 540p `sr528`) | `weights/` |
+<a id="architecture"></a>
+## 🧩 Architecture & Components
 
-The Turbo backbone (`weights/turbo/avatar.pt`) is paired with Joi's H3-fine-tuned `taeh3.safetensors` decoder (replaces the original upstream TAEH3 checkpoint which showed cyan/blue teeth color casts on H3 latents, and `prepare` auto-upgrades older copies). At first setup the installer extracts the vision tower from H3 shard 14 and builds a local layer cache from the pre-quantized Unsloth GGUF. You can skip the full H3 backbone, text shards 1–13 and a separate Qwen projector. For optional 720p super-resolution weights and setup details, see the [weight guide](docs/weights.md).
+Joi C1-Avatar uses a unified **causal chunk-by-chunk streaming architecture**: a reference portrait and multimodal prompt anchor the subject's identity and scene, a few-step causal H3 LipSync backbone synthesizes consecutive 17-frame audio-conditioned chunks with anchored sliding KV caches and periodic clean-KV refresh, and a streaming video decoder paired with super-resolution / refinement delivers real-time video frames with minimal latency.
+
+<!-- Optional: add docs/gallery/architecture.png diagram here -->
+
+| Component | Role |
+| --- | --- |
+| **Inference Engine** ([`run.py`](run.py), [`scripts/`](scripts/)) | Single-GPU causal streaming runtime (W4A8 / on-the-fly NVFP4 on ≤ 16 GB RTX 50-series, FlashAttention auto-selection `FA4 → FA3 → FA2 → SDPA`, `TAEH3` decoder, and lightweight `1.5×` SR). |
+| **Local Studio & Live WebSocket** ([`scripts/serve_turbo.py`](scripts/serve_turbo.py), [`docs/service.md`](docs/service.md)) | Browser Studio (`/`), continuous interactive Live player (`/live`), and real-time streaming WebSocket (`/v1/realtime/video`) with live speech and prompt updates. |
+| **DSH Voice Companion** ([`assistant/`](assistant/README_en.md)) | Optional CPU-only floating avatar plugin for DeepSeek Harness (plus standalone browser mode `/avatar`) with Silero VAD, SenseVoice ASR, Mem0 memory, screen vision, and desktop control. |
+
+<a id="prompting"></a>
+## ✍️ Prompting Guidelines
+
+**Well-structured motion prompts directly determine gesture naturalness, facial expressiveness, and long-horizon stability.** Keep **1–2 clear actions per 5 seconds** and preserve consistent subject/scene descriptions across prompt updates.
+
+See our full bilingual prompt guide ([**`docs/prompts.md`**](docs/prompts.md)) — distilled from **151 real Turbo test runs** covering speech, expressions, hand gestures, ambient VFX, AI agent states, stylized pets, and an identity-locking prompt template.
 
 <details>
-<summary><b>Manual installation, existing models and offline machines</b></summary>
-
-Use the following layout under `JOI_MODEL_ROOT`, which defaults to `../joi-avatar-models` from the checkout. For downloads on another computer, see the [pinned commands and file list](docs/weights.md).
-
-```text
-joi-avatar-models/
-├── weights/
-│   ├── taeh3.safetensors
-│   ├── quicksrnet_small_1.5x.safetensors
-│   ├── recavsr_720p/          # optional 720p SR weights (see docs/weights.md)
-│   └── turbo/
-│       └── avatar.pt
-└── models/
-    ├── MiniMax-H3/
-    │   ├── vae/
-    │   ├── audio_vae/
-    │   └── text_encoder/
-    ├── Qwen3-VL-32B-Instruct-Q4_K_M.gguf
-    └── qwen_text_encoder/
-        └── llm_layers/
-```
-
-The installer verifies existing files before use. After verification you can move the GGUF to backup storage. Keep all 51 generated layer files. Set `JOI_HF_REPO` and `JOI_HF_REVISION` together only for a compatible mirror pinned to a 40-character commit.
-
-</details>
-
-## Install and launch with an AI assistant
-
-Clone this project to a local directory and open that directory in an assistant that can run local commands. This repository bundles two companion skills — one for the GPU model service and one for the CPU DSH voice avatar plugin. In a skill-capable assistant, invoke them directly by name; otherwise ask the assistant to read the corresponding `SKILL.md` and follow its steps.
-
-| Skill | File | Scope |
-| --- | --- | --- |
-| `$setup-joi-avatar-turbo` | [skills/setup-joi-avatar-turbo/SKILL.md](skills/setup-joi-avatar-turbo/SKILL.md) | Single-GPU RTX 4090 / RTX 50-series (≥ 16 GB VRAM, SM ≥ 8.9) **Joi C1-Avatar Turbo** runtime, Studio, Live player, and real-time WebSocket (`ws://<host>:<port>/v1/realtime/video`) |
-| `$setup-joi-avatar-dsh` | [skills/setup-joi-avatar-dsh/SKILL.md](skills/setup-joi-avatar-dsh/SKILL.md) | CPU-only **DSH Desktop / CLI Web** voice avatar plugin and local bridge (`assistant/`), connecting to the Turbo WebSocket endpoint |
-
-### 1. Model inference service (`$setup-joi-avatar-turbo`)
-
-Replace the example paths with media you have permission to use.
-
-> Read `skills/setup-joi-avatar-turbo/SKILL.md` and set up Joi C1-Avatar Turbo on one GPU using the upload scope and default 540p output. Check the environment, disk and existing files, install dependencies, prepare the weights and verify SHA-256 and CUDA. Generate a clip from `portrait.png` and `speech.wav` through the local service. Decode it fully and check audio, frame count and output resolution. Once it passes, start the studio in the background and check health, readiness, the home page, the live page and the WebSocket endpoint. Return the local studio/live links, real-time WebSocket URL (`ws://<host>:<port>/v1/realtime/video`) for the DSH plugin, PID, stop command, MP4 and report paths, generation fps and peak VRAM. Identify any failed step. If access is restricted, ask me to sign in locally.
-
-`setup` installs the environment, prepares and verifies the models and tests inference through a temporary service that exits after the test. Use `serve` to keep the studio running. Use CPython 3.11 for a new install. Add `--current` to reuse a compatible environment. Run `hf auth login` locally for restricted model access.
-
-```bash
-python skills/setup-joi-avatar-turbo/scripts/bootstrap.py plan --scope upload
-python skills/setup-joi-avatar-turbo/scripts/bootstrap.py setup --scope upload --image portrait.png --audio speech.wav
-python skills/setup-joi-avatar-turbo/scripts/bootstrap.py serve --scope upload
-```
-
-Run the checks below in another terminal. For an existing installation, use `verify` to recheck files and CUDA, or `smoke` with the same media arguments to repeat only the inference test.
-
-```bash
-python skills/setup-joi-avatar-turbo/scripts/bootstrap.py health --scope upload
-```
-
-[Studio](http://127.0.0.1:8834/) · [Live](http://127.0.0.1:8834/live) · Real-time WebSocket `ws://127.0.0.1:8834/v1/realtime/video` (pass `--host 0.0.0.0` for LAN clients) · Press Ctrl+C in the server terminal to stop. Without test media, follow the manual setup below and leave the inference check pending.
-
-### 2. DSH voice avatar plugin (`$setup-joi-avatar-dsh`)
-
-Install the CPU-only DSH plugin and point it at the WebSocket URL printed by step 1 (or any remote H3 WebSocket endpoint). Enter your DeepSeek API Key inside the plugin mini window rather than pasting it in chat.
-
-> Read `skills/setup-joi-avatar-dsh/SKILL.md` and install the `assistant/` DSH voice avatar plugin on this machine. Run `plan` first, install the isolated CPU environment and Silero VAD, configure `H3_WS_URL` to `ws://127.0.0.1:8834/v1/realtime/video` (or my remote WebSocket URL), link the plugin into DSH (or print the `assistant/plugin` path for DSH Desktop), and run `diagnose --probe-url` to verify WebSocket connectivity.
-
-```bash
-python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py plan
-python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py install --h3-url ws://127.0.0.1:8834/v1/realtime/video
-python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py diagnose --probe-url
-```
-
-## Quick start
-
-Use **CPython 3.11**, Windows x64 or Linux x86_64, and an NVIDIA driver compatible with CUDA 12.8. The Linux FlashAttention wheel needs glibc 2.32 or later. The steps below assume a local checkout of this repository.
-
-### 1. Get the code and install dependencies
-
-Clone this project to your local machine and open a terminal at the repository root. The setup skill installs the pinned CUDA stack. Manual package lists are grouped under [`requirements/`](requirements/README.md).
-
-```bash
-# Run from the local repository root.
-python skills/setup-joi-avatar-turbo/scripts/bootstrap.py plan --scope upload
-python skills/setup-joi-avatar-turbo/scripts/bootstrap.py install --scope upload
-```
-
-`plan` reports missing files and disk space without downloading anything. `install` creates `.venv` and installs PyTorch 2.8, Triton, Comfy Kitchen, the HTTP/WebSocket stack, and a verified FlashAttention 2 wheel. On Windows it uses triton-windows and a community FlashAttention wheel. At runtime, attention automatically selects the highest supported backend for the GPU architecture (`FA4 → FA3 → FA2 → SDPA`, SM ≥ 8.9).
-
-### 2. Activate the environment and prepare the weights
-
-Run the block for your system. Set `JOI_MODEL_ROOT` in the same terminal if you want to use a different drive.
-
-**Windows · PowerShell**
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-# Optional
-# $env:JOI_MODEL_ROOT = 'D:\models\joi-avatar'
-```
-
-**Linux · Bash**
-
-```bash
-source .venv/bin/activate
-# Optional
-# export JOI_MODEL_ROOT="$HOME/models/joi-avatar"
-```
-
-Run the command below to download and verify all required weights (only run `hf auth login` beforehand if your mirror or gated upstream requires authentication):
-
-```bash
-python run.py assets prepare --scope upload
-```
-
-To prepare only the upstream components without downloading Turbo weights yet, run `python run.py assets prepare --scope upload --upstream-only`.
-
-### 3. Generate a video
-
-```bash
-python run.py serve --open
-```
-
-- **[Studio](http://127.0.0.1:8834/)** — select **Upload Media**, add a portrait and a voice recording, then click **Generate Video** to download the MP4 and timing report (automatically switches between English and Chinese UI with an in-app **EN / 中文** toggle).
-- **[Live](http://127.0.0.1:8834/live)** — start a looping session, update speech or the motion prompt, then click **Stop** to release the GPU.
-- **[Local API & WebSocket](docs/service.md)** — integrate clip generation, HTTP live sessions, or the real-time WebSocket endpoint (`ws://127.0.0.1:8834/v1/realtime/video`, directly compatible with the `assistant/` DSH plugin). Listens on loopback by default (use `--host 0.0.0.0` on a trusted LAN) and runs one GPU job at a time.
-
-For later sessions use `launch.bat` on Windows or `bash launch.sh --serve` on Linux. For a single clip without a browser, replace the two filenames below with your own media.
-
-```bash
-python run.py infer --image portrait.png --audio speech.wav --prompt "She waves happily at the camera with a bright smile, her eyes crinkling into crescents."
-```
-
-Find the MP4 and JSON report in `outputs/turbo/`. The studio also keeps uploads and conditioning caches in `outputs/`. Remove sensitive media when you are done.
-
-### 4. Verified Turbo prompt examples
-
-Tested across 151 Turbo runs (`sr528` 540p + Joi H3-fine-tuned TAEH3). Keep **1–2 actions per 5 s** for reliable motion; see [docs/prompts.md](docs/prompts.md) for the full bilingual prompt library (speech, expressions, gestures, VFX, AI agent states, stylized pets, and the structured identity-locking template):
+<summary><b>Verified Turbo motion prompt examples</b></summary>
 
 | Category | Verified English prompt |
 | --- | --- |
@@ -220,42 +161,134 @@ Tested across 151 Turbo runs (`sr528` 540p + Joi H3-fine-tuned TAEH3). Keep **1�
 | **Agent Idle** | `She keeps a subtle natural breathing rhythm, blinking occasionally and looking gently toward the camera.` |
 | **Agent Eureka** | `Her eyes suddenly light up as she lifts her head, raises an index finger, and breaks into a bright smile as if struck by a great idea.` |
 
-<details>
-<summary><b>Verify an installation or run a cached example</b></summary>
+</details>
+
+<a id="quick-start"></a>
+## 🚀 Quick Start
+
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2">Mode</th>
+      <th rowspan="2">What you get</th>
+      <th colspan="2">Hardware</th>
+      <th rowspan="2">Entry point</th>
+    </tr>
+    <tr>
+      <th>GPU</th>
+      <th>System</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Studio &amp; Live</b></td>
+      <td>Web UI for clip generation (<code>/</code>), continuous live streaming (<code>/live</code>), and WebSocket API</td>
+      <td rowspan="2">1 × RTX 4090 (24 GB) or RTX 50-series (≥ 16 GB, SM ≥ 8.9)</td>
+      <td rowspan="2">Windows x64 or Linux x86_64 (glibc ≥ 2.32), CPython 3.11, CUDA 12.8 driver</td>
+      <td><code>python run.py serve --open</code></td>
+    </tr>
+    <tr>
+      <td><b>Offline CLI</b></td>
+      <td>Generate a lip-synced MP4 &amp; timing report directly from portrait + audio + prompt</td>
+      <td><code>python run.py infer ...</code></td>
+    </tr>
+    <tr>
+      <td><b>DSH Companion</b></td>
+      <td>Floating voice digital human + screen vision &amp; desktop control (<a href="assistant/README_en.md">guide</a>)</td>
+      <td>CPU-only (connects to local or remote Turbo WebSocket)</td>
+      <td>macOS / Windows / Linux</td>
+      <td><code>bash assistant/install.sh</code></td>
+    </tr>
+  </tbody>
+</table>
+
+### 1. Install environment & prepare weights
 
 ```bash
-python run.py assets status
-python run.py assets verify --scope upload
+# Create isolated .venv with PyTorch 2.8, Triton, Comfy Kitchen, and FlashAttention
+python skills/setup-joi-avatar-turbo/scripts/bootstrap.py install --scope upload
+
+# Activate environment (Linux/Bash; on Windows PowerShell run: .\.venv\Scripts\Activate.ps1)
+source .venv/bin/activate
+
+# Download and SHA-256-verify Turbo weights and required upstream components
+python run.py assets prepare --scope upload
 ```
 
-Cached demos are optional and distributed separately. If you already have `cache/validation/sample-00000004.pt`, you can run the following lightweight setup without Qwen or the H3 encoders.
+### 2. Launch Studio, Live Streaming, or CLI
 
 ```bash
-python run.py assets prepare --scope demo --case 04
-python run.py infer --case 04 --cycles 3
+# Start Studio (http://127.0.0.1:8834/), Live (/live), and WebSocket (ws://127.0.0.1:8834/v1/realtime/video)
+python run.py serve --open
+
+# Or generate a lip-synced MP4 directly from the CLI
+python run.py infer --image portrait.png --audio speech.wav \
+  --prompt "She waves happily at the camera with a bright smile, her eyes crinkling into crescents."
+```
+
+For subsequent runs, use `launch.bat` on Windows or `bash launch.sh --serve` on Linux. Pass `--host 0.0.0.0` only on a trusted LAN.
+
+<details>
+<summary><b>Model weights, custom directory (<code>JOI_MODEL_ROOT</code>), verification, and offline setup</b></summary>
+
+`prepare` automatically fetches and SHA-256-verifies required weights into `JOI_MODEL_ROOT` (default `../joi-avatar-models`):
+
+| Source | Required files | Local path |
+| --- | --- | --- |
+| [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) | [Turbo H3 · W4A8](https://huggingface.co/tencent/Joi-C1-Avatar/blob/main/weights/turbo/avatar.pt) & [H3-fine-tuned TAEH3](https://huggingface.co/tencent/Joi-C1-Avatar/blob/main/weights/taeh3.safetensors) (optional 720p SR weights in [weight guide](docs/weights.md)) | `weights/turbo/` & `weights/` |
+| [MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc) | Video VAE, audio VAE, processor files & text shard 14 | `models/MiniMax-H3/` |
+| [Unsloth Qwen3-VL-32B](https://huggingface.co/unsloth/Qwen3-VL-32B-Instruct-GGUF) | `Qwen3-VL-32B-Instruct-Q4_K_M.gguf` (converted locally to 51 layer files) | `models/` |
+| [Qualcomm AIMET Model Zoo](https://github.com/quic/aimet-model-zoo) | `QuickSRNet_Small 1.5×` (BSD 3-Clause, auto-converted locally for 540p) | `weights/` |
+
+- Set `export JOI_MODEL_ROOT="$HOME/models/joi-avatar"` (Linux) or `$env:JOI_MODEL_ROOT = 'D:\models\joi-avatar'` (PowerShell) before running `prepare`.
+- Run `python run.py assets prepare --scope upload --upstream-only` to prepare only third-party assets, or `python run.py assets verify --scope upload` to re-verify digests.
+- See [**`docs/weights.md`**](docs/weights.md) and [**`requirements/`**](requirements/README.md) for manual download commands, directory layouts, mirrors (`JOI_HF_REPO` / `JOI_HF_REVISION`), and offline installation.
+
+</details>
+
+<a id="ai-assistant-setup"></a>
+## 🤖 AI Assistant Setup
+
+Open this repository in any coding agent or skill-capable AI assistant and invoke the bundled skills for automated installation, verification, and launch:
+
+| Skill | File | Scope |
+| --- | --- | --- |
+| `$setup-joi-avatar-turbo` | [skills/setup-joi-avatar-turbo/SKILL.md](skills/setup-joi-avatar-turbo/SKILL.md) | Single-GPU **Joi C1-Avatar Turbo** runtime, Studio, Live player, and real-time WebSocket |
+| `$setup-joi-avatar-dsh` | [skills/setup-joi-avatar-dsh/SKILL.md](skills/setup-joi-avatar-dsh/SKILL.md) | CPU-only **DSH Desktop / CLI Web** voice avatar plugin & local bridge (`assistant/`) |
+
+<details>
+<summary><b>Copy-paste prompts &amp; bootstrap commands for AI assistants</b></summary>
+
+**1. Model inference service (`$setup-joi-avatar-turbo`)**
+
+> Read `skills/setup-joi-avatar-turbo/SKILL.md` and set up Joi C1-Avatar Turbo on one GPU using the upload scope and default 540p output. Check the environment, disk and existing files, install dependencies, prepare the weights and verify SHA-256 and CUDA. Generate a clip from `portrait.png` and `speech.wav` through the local service. Decode it fully and check audio, frame count and output resolution. Once it passes, start the studio in the background and check health, readiness, the home page, the live page and the WebSocket endpoint. Return the local studio/live links, real-time WebSocket URL (`ws://<host>:<port>/v1/realtime/video`) for the DSH plugin, PID, stop command, MP4 and report paths, generation fps and peak VRAM. Identify any failed step. If access is restricted, ask me to sign in locally.
+
+```bash
+python skills/setup-joi-avatar-turbo/scripts/bootstrap.py plan --scope upload
+python skills/setup-joi-avatar-turbo/scripts/bootstrap.py setup --scope upload --image portrait.png --audio speech.wav
+python skills/setup-joi-avatar-turbo/scripts/bootstrap.py serve --scope upload
+python skills/setup-joi-avatar-turbo/scripts/bootstrap.py health --scope upload
+```
+
+**2. DSH voice avatar plugin (`$setup-joi-avatar-dsh`)**
+
+> Read `skills/setup-joi-avatar-dsh/SKILL.md` and install the `assistant/` DSH voice avatar plugin on this machine. Run `plan` first, install the isolated CPU environment and Silero VAD, configure `H3_WS_URL` to `ws://127.0.0.1:8834/v1/realtime/video` (or my remote WebSocket URL), link the plugin into DSH (or print the `assistant/plugin` path for DSH Desktop), and run `diagnose --probe-url` to verify WebSocket connectivity.
+
+```bash
+python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py plan
+python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py install --h3-url ws://127.0.0.1:8834/v1/realtime/video
+python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py diagnose --probe-url
 ```
 
 </details>
 
-## DSH Desktop Voice Avatar Assistant Plugin
-
-[`assistant/`](assistant/README_en.md) is an optional **CPU-only** voice digital human companion plugin and local WebSocket bridge built for **DeepSeek Harness (DSH Desktop / CLI Web — an AI desktop/web agent harness)**, and also ships a standalone browser mode (`/avatar`) that works without DSH (see the [Live Demo above](#live-demo-real-time-voice-avatar--desktop-assistant)):
-
-- **One-click setup**: run `bash assistant/install.sh` (or `assistant\install.bat` on Windows), or invoke the setup skill [`skills/setup-joi-avatar-dsh`](skills/setup-joi-avatar-dsh/SKILL.md), to create an isolated CPU `.venv`, install dependencies, download the Silero VAD ONNX model, and prepare local configuration.
-- **Independent mini window**: opens in a Document Picture-in-Picture / popup window (can be pinned on top even before starting) so it stays alongside your DSH chat without blocking it.
-- **First-frame-adapted H3 prompts**: upload any custom portrait first frame and automatically adapt the structured H3 prompt (`<Subject 1>`, `<Subject 2>`, clothing, scene, and action updates).
-- **Mem0 long-term memory**: powered by `mem0ai` + local FastEmbed ONNX + embedded Qdrant, with a built-in memory management tab.
-- **Desktop screen vision & computer use (inspired by [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive))**: local SenseVoice ASR, one-click screen vision, voice-switchable 3-way execution modes (`auto / gui / agent`), and a pure keyboard+mouse dual-mode (`FAST_ACTION` + `LOW_THINK_REFLECT`) macOS & Windows desktop controller with Append-Only Prefix Cache memory, pixel-coordinate red-crosshair calibration, push-to-steer voice correction, and `Esc` emergency stop.
-
-See [Install and launch with an AI assistant](#install-and-launch-with-an-ai-assistant) for the `$setup-joi-avatar-dsh` skill and [assistant/README_en.md](assistant/README_en.md) ([中文指南](assistant/README.md)) for the full installation and usage guide.
-
-## TODO
+## 🗺️ TODO
 
 - [ ] **Joi C1-Avatar (Standard)** — Release the Standard edition code and weights (`1 × H800 / H100 / H200`, `360p → 720p`, 25 fps, with **Joi-Refiner**).
 - [ ] **Joi-Refiner** — Release the Joi-Refiner real-time video super-resolution & refinement code and weights.
 - [ ] **Lower-VRAM GPU support** — Support consumer GPUs with lower VRAM (< 16 GB).
 
-## Acknowledgements
+## 🤝 Acknowledgements
 
 We thank the following projects and contributors. See [third-party notices](THIRD_PARTY_NOTICES.md) for licenses and modifications.
 
@@ -267,25 +300,17 @@ We thank the following projects and contributors. See [third-party notices](THIR
 | [QuickSRNet](https://github.com/quic/aimet-model-zoo) | Lightweight 1.5× video super-resolution (BSD 3-Clause) |
 | [ReCaVSR](https://github.com/kopperx/ReCaVSR) · [Wan2.2](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | Causal streaming video super-resolution & FlashDecoder-S architecture (Apache-2.0; fine-tuned 720p weights by Joi) |
 | [Comfy Kitchen](https://github.com/Comfy-Org/comfy-kitchen) · [FlashAttention](https://github.com/Dao-AILab/flash-attention) · [Triton](https://github.com/triton-lang/triton) | Quantized matrix operations, attention and fused kernels |
-| [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive) | Reference architecture for the `assistant/` dual-mode desktop computer-use engine (`FAST_ACTION` / `LOW_THINK_REFLECT`, Append-Only Prefix Cache memory, and red-crosshair calibration) |
+| [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive) | Reference architecture for the `assistant/` desktop computer-use engine |
 
-## Licensing and distribution
-
-- **Original Joi code** is available under the [Apache License 2.0](LICENSE_Code.txt) (see also [LICENSE](LICENSE)). This covers independently authored code in the [CLI](run.py), [studio frontend](scripts/studio/), [setup tools](skills/setup-joi-avatar-turbo/), [weight packager](tools/stage_weights.py), and 720p super-resolution runtime integration (`avatar/h3/recavsr720.py`), as well as Joi's fine-tuned Apache-2.0 `weights/recavsr_720p/` weights hosted on Hugging Face.
-- **MiniMax H3 materials and derivatives** remain subject to the [MiniMax H3 Community License Agreement and Acceptable Use Policy](LICENSE-Model.txt) (upstream copy in [licenses/MiniMax-H3.txt](licenses/MiniMax-H3.txt)). The Apache grant does not cover H3-licensed inference code or its modifications, the original H3 weights or the derived Turbo checkpoint. The H3 agreement excludes the EU, UK, Republic of Korea and US from its applicable territory. Review its commercial, attribution and redistribution requirements before use.
-- **Third-party components** (including vendored Apache-2.0 ReCaVSR / Wan2.2 inference modules under `avatar/h3/recavsr/`) retain their original licenses and source notices. See [NOTICE](NOTICE) and [third-party attributions](THIRD_PARTY_NOTICES.md).
-
-Use portraits and speech with permission and clearly label generated media.
-
-## Community
+## 💬 Community
 
 Scan the QR code below to join the **Joi-C1-Avatar** WeChat community group for discussions, deployment help, and updates.
 
 <p align="center">
-  <img src="docs/gallery/wechat_group_qr.jpg" width="260" alt="Joi-C1-Avatar WeChat Group QR Code">
+  <img src="docs/gallery/wechat_group_qr.jpg" width="240" alt="Joi-C1-Avatar WeChat Group QR Code">
 </p>
 
-## Citation
+## 📚 Citation
 
 If you find **Joi C1-Avatar** helpful in your research or projects, please consider citing our paper ([arXiv:2612.35768](https://arxiv.org/abs/2612.35768)):
 
@@ -300,6 +325,16 @@ If you find **Joi C1-Avatar** helpful in your research or projects, please consi
   url           = {https://arxiv.org/abs/2612.35768}
 }
 ```
+
+## ⚖️ Licensing and Distribution
+
+**Code and models ship separately.**
+
+- **Original Joi code** is available under the [Apache License 2.0](LICENSE_Code.txt) (see also [LICENSE](LICENSE)). This covers independently authored code in the [CLI](run.py), [studio frontend](scripts/studio/), [setup tools](skills/setup-joi-avatar-turbo/), [weight packager](tools/stage_weights.py), and 720p super-resolution runtime integration (`avatar/h3/recavsr720.py`), as well as Joi's fine-tuned Apache-2.0 `weights/recavsr_720p/` weights hosted on Hugging Face.
+- **MiniMax H3 materials and derivatives** remain subject to the [MiniMax H3 Community License Agreement and Acceptable Use Policy](LICENSE-Model.txt) (upstream copy in [licenses/MiniMax-H3.txt](licenses/MiniMax-H3.txt)). The Apache grant does not cover H3-licensed inference code or its modifications, the original H3 weights or the derived Turbo checkpoint. The H3 agreement excludes the EU, UK, Republic of Korea and US from its applicable territory. Review its commercial, attribution and redistribution requirements before use.
+- **Third-party components** (including vendored Apache-2.0 ReCaVSR / Wan2.2 inference modules under `avatar/h3/recavsr/`) retain their original licenses and source notices. See [NOTICE](NOTICE) and [third-party attributions](THIRD_PARTY_NOTICES.md).
+
+Use portraits and speech with permission and clearly label generated media.
 
 ## Star History
 

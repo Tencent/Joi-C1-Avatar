@@ -18,12 +18,15 @@ from pathlib import Path
 
 from turbo_assets import verify_group, check_runtime
 from bundle_paths import ROOT, MODEL_ROOT, CACHE_DIR
+from h3_runtime_opt import detect_gpu_info
 from profiles import (
     DEFAULT_PROFILE,
     PROFILES,
     REALTIME_ALIASES,
     SKIP_S0,
     resolve_profile,
+    resolve_recavsr720_mode,
+    resolve_video_codec,
     schedule,
 )
 
@@ -42,13 +45,13 @@ def main():
         "--profile",
         choices=tuple(PROFILES),
         default=None,
-        help=f"inference profile (default {DEFAULT_PROFILE}: 540p via 352p + QuickSRNet 1.5x; h3only352: 352p native; recavsr720: RTX 5090 720p via ReCaVSR-5B)",
+        help=f"inference profile (default {DEFAULT_PROFILE}: 540p via 352p + QuickSRNet 1.5x; h3only352: 352p native; recavsr720: RTX 5090 / 5090 D 720p via ReCaVSR-5B)",
     )
     mode_sel.add_argument(
         "--realtime",
         choices=tuple(REALTIME_ALIASES),
         default=None,
-        help="shortcut matching launch.sh: 540/528 (sr528, default), 352 (h3only352), 720 (recavsr720 for RTX 5090)",
+        help="shortcut matching launch.sh: 540/528 (sr528, default), 352 (h3only352), 720 (recavsr720 for RTX 5090 / 5090 D)",
     )
     p.add_argument(
         "--cycles", type=int, choices=(1, 2, 3), default=1, help="measured clips after one whole warmup clip"
@@ -70,7 +73,8 @@ def main():
     if not args.image and (args.audio or args.prompt):
         p.error("--audio and --prompt require --image")
     args.profile = resolve_profile(args.profile, realtime=args.realtime)
-    cfg = schedule(args.profile)
+    _, detected_gpu_name, _ = detect_gpu_info(0) if args.dry_run else (None, None, None)
+    cfg = schedule(args.profile, gpu_name=detected_gpu_name)
     sample = args.sample or f"sample-{int(args.case):08d}.pt"
     if not re.fullmatch(r"sample-\d{8}\.pt", sample):
         p.error("--sample must look like sample-00000004.pt")
@@ -107,6 +111,10 @@ def main():
                     image=str(args.image.resolve()) if args.image else None,
                     audio=str(args.audio.resolve()) if args.audio else None,
                     profile=args.profile,
+                    recavsr720_mode=(
+                        resolve_recavsr720_mode(gpu_name=detected_gpu_name) if args.profile == "recavsr720" else None
+                    ),
+                    video_codec=resolve_video_codec(args.profile, gpu_name=detected_gpu_name),
                     schedule=cfg,
                 ),
                 ensure_ascii=False,
@@ -168,6 +176,7 @@ def main():
     else:
         subprocess.run(cmd, cwd=ROOT, check=True)
     result = json.loads(report.read_text(encoding="utf8"))
+    cfg = schedule(args.profile, gpu_name=result.get("gpu_name"))
     first, second, third = result["skip_layers_by_step"]
     expected_first = SKIP_S0 if cfg["reuse"] else []
     if (

@@ -401,7 +401,7 @@ DEFAULT_PROFILE = "sr528"
 
 def needs(assets, args):
     from h3_runtime_opt import select_h3_352_route
-    from profiles import is_rtx_5090_d, resolve_recavsr720_mode, schedule
+    from profiles import is_rtx_5090_d, resolve_recavsr720_mode, resolve_video_codec, schedule
     assets.setup_sys_path()
     from avatar.h3.prompt_cpu import resolve_qwen_cpu_plan
 
@@ -462,6 +462,7 @@ def needs(assets, args):
         "recavsr720_schedule": (schedule("recavsr720", gpu_name=gpu_spec["name"]) if args.profile == "recavsr720" else None),
         "recavsr720_quant": (os.getenv("JOI_RECAVSR_QUANT", "int8_convrot") if args.profile == "recavsr720" else None),
         "recavsr720_color_fix": (os.getenv("JOI_RECAVSR_COLOR_FIX", "wavelet_ema") if args.profile == "recavsr720" else None),
+        "video_codec": resolve_video_codec(args.profile, gpu_name=gpu_spec["name"]),
     }
     qwen_cpu = resolve_qwen_cpu_plan()
     print(
@@ -637,7 +638,9 @@ def smoke(root, args):
                     gpu=metrics["gpu_name"],
                     profile=metrics["profile"],
                     sr=metrics.get("sr"),
+                    recavsr720_mode=metrics.get("recavsr720_mode"),
                     recavsr=metrics.get("recavsr"),
+                    video_codec=metrics.get("video_codec"),
                     quantization=metrics.get("quantization"),
                     mp4=str(mp4),
                     report=str(report),

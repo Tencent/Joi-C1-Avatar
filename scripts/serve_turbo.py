@@ -1770,7 +1770,7 @@ def main():
         "--realtime",
         choices=tuple(REALTIME_ALIASES),
         default=None,
-        help="shortcut matching launch.sh: 540/528 (sr528, default), 352 (h3only352), 720 (recavsr720 for RTX 5090)",
+        help="shortcut matching launch.sh: 540/528 (sr528, default), 352 (h3only352), 720 (recavsr720 for RTX 5090 / 5090 D)",
     )
     parser.add_argument("--encode-device", default="cuda", choices=("cuda", "cpu"))
     args = parser.parse_args()
