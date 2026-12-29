@@ -1421,7 +1421,8 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
     opt = getattr(runtime, "opt", None) or load_h3_runtime_opt(profile=sess.profile)
     elite = runtime.elite
     dit = elite.dit
-    cfg = schedule(sess.profile, live=True)
+    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    cfg = schedule(sess.profile, live=True, gpu_name=gpu_name)
     ar = elite.config["autoregressive"]
     train = elite.config["training"]
     visual_aug, audio_aug = train["imgvid_cond_noise_aug"], train["audio_cond_noise_aug"]

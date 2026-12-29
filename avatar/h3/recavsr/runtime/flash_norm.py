@@ -8,9 +8,10 @@ from ..models.flashdecoder.flashdecoder_wan22 import FlashDecoder
 
 @torch.library.custom_op("recavsr_flash_math::rms_norm", mutates_args=())
 def flash_rms_norm(x: torch.Tensor, weight: torch.Tensor, eps: float) -> torch.Tensor:
-    # CUDA autocast promotes source RMSNorm inputs to FP32. Preserve that boundary.
+    # CUDA autocast promotes source RMSNorm inputs to FP32. Preserve that boundary
+    # and enforce contiguous output so strides match _fake across PyTorch 2.8 and 2.10+.
     with torch.autocast(device_type=x.device.type, enabled=False):
-        return F.rms_norm(x.float(), (x.shape[-1],), weight.float(), eps)
+        return F.rms_norm(x.float(), (x.shape[-1],), weight.float(), eps).contiguous()
 
 
 @flash_rms_norm.register_fake

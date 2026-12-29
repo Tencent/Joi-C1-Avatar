@@ -10,7 +10,7 @@
   <a href="LICENSE-Model.txt"><img src="https://img.shields.io/badge/Model-MiniMax%20H3-495C82" alt="Model · MiniMax H3 Community License"></a>
 </p>
 
-<p align="center"><b>English</b> · <a href="README_zh-CN.md">简体中文</a>　 · 　<a href="#install-and-launch-with-an-ai-assistant">AI setup &amp; skills</a> · <a href="#quick-start">Quick start</a> · <a href="docs/prompts.md">Prompt guide</a> · <a href="docs/weights.md">Weight guide</a> · <a href="docs/service.md">Local API</a></p>
+<p align="center"><b>English</b> · <a href="README_zh-CN.md">简体中文</a>　 · 　<a href="#live-demo-real-time-voice-avatar--desktop-assistant">Live demo</a> · <a href="#install-and-launch-with-an-ai-assistant">AI setup &amp; skills</a> · <a href="#quick-start">Quick start</a> · <a href="docs/prompts.md">Prompt guide</a> · <a href="docs/weights.md">Weight guide</a> · <a href="docs/service.md">Local API</a></p>
 
 Give **Joi Avatar** a portrait and a voice recording. Generate a lip-synced MP4, or start a live session and change the speech or motion prompt as the avatar performs. The available Turbo runtime is powered by MiniMax H3.
 
@@ -19,6 +19,14 @@ Give **Joi Avatar** a portrait and a voice recording. Generate a lip-synced MP4,
 - **Joi C1-Avatar Pro** — Cloud service (**Coming soon**).
 
 **Code and models ship separately.** The Joi team independently develops the CLI, local studio, setup and verification tools under the [Apache License 2.0](LICENSE_Code.txt). The inference pipeline uses MiniMax H3. H3 materials and the [Turbo weights](https://huggingface.co/tencent/Joi-C1-Avatar) are subject to the [MiniMax H3 Community License](LICENSE-Model.txt).
+
+## Live Demo: Real-Time Voice Avatar & Desktop Assistant
+
+End-to-end showcase powered by Joi C1-Avatar and the [`assistant/`](assistant/README_en.md) DSH plugin — real-time lip-sync and gesture control, casual voice chat, background agent weather search, and autonomous desktop control (opening Calendar to add a reminder).
+
+https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
+
+<p align="center"><a href="#2-dsh-voice-avatar-plugin-setup-joi-avatar-dsh"><b>Try it with $setup-joi-avatar-dsh</b></a> · <a href="assistant/README_en.md">Assistant guide</a> · <a href="#dsh-desktop-voice-avatar-assistant-plugin">Feature overview</a></p>
 
 ## Real-time inference performance
 
@@ -231,9 +239,7 @@ python run.py infer --case 04 --cycles 3
 
 ## DSH Desktop Voice Avatar Assistant Plugin
 
-[`assistant/`](assistant/README_en.md) is an optional **CPU-only** voice digital human companion plugin and local WebSocket bridge built for **DeepSeek Harness (DSH Desktop / CLI Web — an AI desktop/web agent harness)**, and also ships a standalone browser mode (`/avatar`) that works without DSH:
-
-https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
+[`assistant/`](assistant/README_en.md) is an optional **CPU-only** voice digital human companion plugin and local WebSocket bridge built for **DeepSeek Harness (DSH Desktop / CLI Web — an AI desktop/web agent harness)**, and also ships a standalone browser mode (`/avatar`) that works without DSH (see the [Live Demo above](#live-demo-real-time-voice-avatar--desktop-assistant)):
 
 - **One-click setup**: run `bash assistant/install.sh` (or `assistant\install.bat` on Windows), or invoke the setup skill [`skills/setup-joi-avatar-dsh`](skills/setup-joi-avatar-dsh/SKILL.md), to create an isolated CPU `.venv`, install dependencies, download the Silero VAD ONNX model, and prepare local configuration.
 - **Independent mini window**: opens in a Document Picture-in-Picture / popup window (can be pinned on top even before starting) so it stays alongside your DSH chat without blocking it.

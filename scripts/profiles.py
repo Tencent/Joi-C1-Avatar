@@ -5,10 +5,14 @@ Profiles follow the Joi C1-Avatar Turbo 44-layer H3 LipSync s300 backbone (short
   sr528      default, 540p class: H3 352p + lightweight Qualcomm QuickSRNet_Small 1.5x
              (BSD-3) -> 960x528 / 528x960 / 528x528 (29 FPS steady on RTX 4090)
   h3only352  optional H3 native 352p (640x352 / 352x640 / 352x352, no super-resolution)
-  recavsr720 RTX 5090 (32 GB, SM120) real-time 720p: full 44-layer H3 352p
-             (0 skip / 0 reuse / clean_interval=1 / h4/s2 / NVFP4 + FP8 KV) + TAEH3 +
-             ReCaVSR-5B EMA-150 (W8A8 INT8-ConvRot + 0 ms Wavelet-EMA + CUDA Graph +
-             FlashDecoder-S) -> 1280x720 / 720x1280 / 720x720 (~25-27 FPS on RTX 5090)
+  recavsr720 RTX 5090 / 5090 D (32 GB, SM120) real-time 720p: 44-layer H3 352p
+             (NVFP4-FWHT256 + FP8 KV) + TAEH3 + ReCaVSR-5B EMA-150 (W8A8 INT8-ConvRot +
+             0 ms Wavelet-EMA + CUDA Graph + FlashDecoder-S) -> 1280x720 / 720x1280 / 720x720.
+             Default schedule is Full-44L (0 skip / 0 reuse / clean=1 / h4/s2) on full RTX 5090,
+             and automatically selects the verified RTX 5090 D real-time schedule
+             (skip_s0=[4,6,8,11,12,18] / reuse=32 / clean=2 / h2/s1, ~25.4 FPS steady on 5090 D
+             without clean=3 hand blur) when GPU name matches RTX 5090 D. Override explicitly via
+             JOI_RECAVSR720_MODE=auto|full|balanced|5090d.
 
 Note on RTX 50-series 352p P0 low-VRAM mode (see scripts/h3_runtime_opt.py):
   - RTX 4090 (SM89): sr528 and h3only352 runtime configuration is unchanged.
@@ -20,6 +24,7 @@ Note on RTX 50-series 352p P0 low-VRAM mode (see scripts/h3_runtime_opt.py):
 import json
 import os
 from pathlib import Path
+import re
 
 MANIFEST = json.loads(Path(__file__).with_name("turbo_assets.json").read_text(encoding="utf-8"))
 CHECKPOINT_NAME = "weights/turbo/avatar.pt"
@@ -32,10 +37,18 @@ RECAVSR_DIR_NAME = "weights/recavsr_720p"
 SKIP_S0 = [4, 6, 8, 11, 12, 18]
 DEFAULT_PROFILE = "sr528"
 
+_RTX_5090_D_RE = re.compile(r"\bRTX\s*5090\s*D\b", re.IGNORECASE)
+
 PROFILES = {
     "sr528": dict(size=352, reuse=32, clean=3, history=2, sink=1, sr="quicksr_1.5x"),
     "h3only352": dict(size=352, reuse=32, clean=3, history=2, sink=1),
     "recavsr720": dict(size=352, reuse=0, clean=1, history=4, sink=2, sr="recavsr_720p"),
+}
+
+RECAVSR720_MODES = {
+    "full": dict(size=352, reuse=0, clean=1, history=4, sink=2, sr="recavsr_720p"),
+    "balanced": dict(size=352, reuse=24, clean=2, history=4, sink=2, sr="recavsr_720p"),
+    "5090d": dict(size=352, reuse=32, clean=2, history=2, sink=1, sr="recavsr_720p"),
 }
 
 REALTIME_ALIASES = {
@@ -86,10 +99,34 @@ def resolve_profile(name=None, *, realtime=None):
     return profile
 
 
-def schedule(profile=DEFAULT_PROFILE, live=False):
-    config = PROFILES[profile].copy()
-    if live and profile != "recavsr720":
-        config.update(history=2, sink=1)
+def is_rtx_5090_d(gpu_name=None):
+    """Return True when the detected GPU name is an RTX 5090 D (2375 AI TOPS, -29% vs full 5090)."""
+    return bool(gpu_name and _RTX_5090_D_RE.search(str(gpu_name)))
+
+
+def resolve_recavsr720_mode(gpu_name=None, env=None):
+    """Resolve JOI_RECAVSR720_MODE (auto | full | balanced | 5090d) into a canonical preset key."""
+    source = os.environ if env is None else env
+    raw = (source.get("JOI_RECAVSR720_MODE") or "auto").strip().lower()
+    if raw in ("", "auto"):
+        return "5090d" if is_rtx_5090_d(gpu_name) else "full"
+    if raw in ("fast", "5090d", "rtx5090d"):
+        return "5090d"
+    if raw in ("bal", "balanced"):
+        return "balanced"
+    if raw == "full":
+        return "full"
+    raise ValueError(f"JOI_RECAVSR720_MODE must be 'auto', 'full', 'balanced', or '5090d', got {raw!r}")
+
+
+def schedule(profile=DEFAULT_PROFILE, live=False, *, gpu_name=None, env=None):
+    if profile == "recavsr720":
+        mode = resolve_recavsr720_mode(gpu_name=gpu_name, env=env)
+        config = RECAVSR720_MODES[mode].copy()
+    else:
+        config = PROFILES[profile].copy()
+        if live:
+            config.update(history=2, sink=1)
     config["skip_s0"] = SKIP_S0.copy() if config["reuse"] else []
     return config
 

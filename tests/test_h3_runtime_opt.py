@@ -457,6 +457,18 @@ class RTX50Series352P0Tests(unittest.TestCase):
         self.assertFalse(opt_5090_720_overrides.h3_nvfp4)
         self.assertFalse(opt_5090_720_overrides.ws_async_mux)
 
+        opt_5090d_win = load_h3_runtime_opt(
+            {},
+            profile="recavsr720",
+            gpu_capability=(12, 0),
+            gpu_name="NVIDIA GeForce RTX 5090 D",
+            gpu_total_bytes=32 * gib,
+            is_windows=True,
+        )
+        self.assertTrue(opt_5090d_win.h3_nvfp4)
+        self.assertFalse(opt_5090d_win.ws_async_mux)
+        self.assertEqual(opt_5090d_win.ws_cuda_pool_gib, 30.0)
+
     def test_recavsr_wavelet_ema_equivalence_and_reset(self):
         from avatar.h3.live_vae import TAEH3Decoder
         from avatar.h3.recavsr.color_fix import _wavelet, adain_color_fix, apply_causal_wavelet_ema

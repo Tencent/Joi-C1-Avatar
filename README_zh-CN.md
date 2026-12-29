@@ -10,7 +10,7 @@
   <a href="LICENSE-Model.txt"><img src="https://img.shields.io/badge/Model-MiniMax%20H3-495C82" alt="模型 · MiniMax H3 社区许可协议"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>简体中文</b>　 · 　<a href="#用-ai-助手安装并启动">AI 助手与 Skill</a> · <a href="#快速开始">快速开始</a> · <a href="docs/prompts.md">提示词指南</a> · <a href="docs/weights.md">权重指南</a> · <a href="docs/service.md">本机 API</a></p>
+<p align="center"><a href="README.md">English</a> · <b>简体中文</b>　 · 　<a href="#实时演示语音驱动数字人与桌面操控助手">实时演示</a> · <a href="#用-ai-助手安装并启动">AI 助手与 Skill</a> · <a href="#快速开始">快速开始</a> · <a href="docs/prompts.md">提示词指南</a> · <a href="docs/weights.md">权重指南</a> · <a href="docs/service.md">本机 API</a></p>
 
 给 **Joi Avatar** 一张人像和一段语音，即可生成口型同步的 MP4，也可以启动连续会话，在数字人播报过程中随时替换语音或调整动作提示词。当前开源的 Turbo 运行时基于 MiniMax H3 构建。
 
@@ -19,6 +19,14 @@
 - **Joi C1-Avatar Pro** — 云端服务（**即将推出**）。
 
 **代码与模型分开发布。** Joi 团队独立开发的命令行入口、本地工作台、安装部署与校验工具采用 [Apache License 2.0](LICENSE_Code.txt)。推理流程基于 MiniMax H3，H3 相关材料及 [Turbo 权重](https://huggingface.co/tencent/Joi-C1-Avatar)适用 [MiniMax H3 社区许可协议](LICENSE-Model.txt)。
+
+## 实时演示：语音驱动数字人与桌面操控助手
+
+一镜展示 Joi C1-Avatar 搭配 [`assistant/`](assistant/README.md) DSH 插件的全链路效果：实时口型与动作驱动、自然语音闲聊、后台 Agent 联网查天气，以及 AI 自动操控桌面（打开日历创建提醒）。
+
+https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
+
+<p align="center"><a href="#2-dsh-语音数字人插件setup-joi-avatar-dsh"><b>用 $setup-joi-avatar-dsh 一键安装</b></a> · <a href="assistant/README.md">助手使用指南</a> · <a href="#dsh-桌面语音数字人助手插件">功能总览</a></p>
 
 ## 实时推理性能
 
@@ -231,9 +239,7 @@ python run.py infer --case 04 --cycles 3
 
 ## DSH 桌面语音数字人助手插件
 
-[`assistant/`](assistant/README.md) 提供了可选的纯 CPU 语音驱动数字人助手插件与本地桥接服务，面向 **DeepSeek Harness (DSH Desktop / CLI Web，AI 桌面/网页助手框架)**，同时也内置独立浏览器模式（`/avatar`），无需 DSH 也可单独体验：
-
-https://github.com/user-attachments/assets/a4824cca-d715-42c5-8f62-0cab839895aa
+[`assistant/`](assistant/README.md) 提供了可选的纯 CPU 语音驱动数字人助手插件与本地桥接服务，面向 **DeepSeek Harness (DSH Desktop / CLI Web，AI 桌面/网页助手框架)**，同时也内置独立浏览器模式（`/avatar`），无需 DSH 也可单独体验（效果见顶部[实时演示](#实时演示语音驱动数字人与桌面操控助手)）：
 
 - **一键安装**：运行 `bash assistant/install.sh`（Windows 运行 `assistant\install.bat`），或调用安装 Skill [`skills/setup-joi-avatar-dsh`](skills/setup-joi-avatar-dsh/SKILL.md)，即可创建独立 CPU `.venv`、安装依赖、下载 Silero VAD ONNX 模型并生成本地配置。
 - **独立悬浮小窗**：支持 Document Picture-in-Picture / 独立弹窗（未开播前即可置顶，自动适配横/方/竖图比例），停靠在 DSH 对话窗口一侧，不遮挡主界面。

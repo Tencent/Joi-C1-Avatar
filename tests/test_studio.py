@@ -105,6 +105,22 @@ class Launcher(unittest.TestCase):
             schedule("recavsr720"),
             dict(size=352, reuse=0, clean=1, history=4, sink=2, sr="recavsr_720p", skip_s0=[]),
         )
+        self.assertEqual(
+            schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 5090"),
+            dict(size=352, reuse=0, clean=1, history=4, sink=2, sr="recavsr_720p", skip_s0=[]),
+        )
+        self.assertEqual(
+            schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D"),
+            dict(size=352, reuse=32, clean=2, history=2, sink=1, sr="recavsr_720p", skip_s0=SKIP_S0),
+        )
+        self.assertEqual(
+            schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 5090", env={"JOI_RECAVSR720_MODE": "balanced"}),
+            dict(size=352, reuse=24, clean=2, history=4, sink=2, sr="recavsr_720p", skip_s0=SKIP_S0),
+        )
+        self.assertEqual(
+            schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={"JOI_RECAVSR720_MODE": "full"}),
+            dict(size=352, reuse=0, clean=1, history=4, sink=2, sr="recavsr_720p", skip_s0=[]),
+        )
         self.assertEqual(schedule("sr528", live=True), schedule("sr528"))
         self.assertEqual(schedule("h3only352", live=True), schedule("h3only352"))
         self.assertEqual(schedule("recavsr720", live=True), schedule("recavsr720"))

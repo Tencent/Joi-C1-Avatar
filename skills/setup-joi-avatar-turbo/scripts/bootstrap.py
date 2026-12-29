@@ -338,6 +338,19 @@ def install(root, system):
     pip("torch==2.8.0+cu128", "torchvision==0.23.0+cu128", "--index-url", INDEX)
     pip("triton-windows==3.4.0.post21" if system == "Windows" else "triton==3.4.0")
     pip("--only-binary=:all:", "--no-deps", "comfy-kitchen==0.2.43")
+    if system == "Windows":
+        # comfy-kitchen==0.2.43 NVFP4 links CUDA 13 cublasLt64_13.dll while torch==2.8.0+cu128
+        # bundles CUDA 12 cublasLt64_12.dll. Install nvidia-cublas 13.x and register its bin dir
+        # via a non-underscore .pth file (Python's site module skips _*.pth files).
+        pip("--only-binary=:all:", "--no-deps", "nvidia-cublas==13.11.0.59")
+        site_packages = env / "Lib" / "site-packages"
+        pth_path = site_packages / "joi_cublaslt_path.pth"
+        pth_path.write_text(
+            "import os, pathlib, sys; p = pathlib.Path(sys.prefix) / 'Lib' / 'site-packages' / 'nvidia' / 'cu13' / 'bin' / 'x86_64'; "
+            "p.is_dir() and (os.environ.__setitem__('PATH', str(p) + os.pathsep + os.environ.get('PATH', '')), "
+            "hasattr(os, 'add_dll_directory') and os.add_dll_directory(str(p)))\n",
+            encoding="utf-8",
+        )
     pip("-r", str(root / "requirements/turbo.txt"))
     # Check the linked PyTorch ABI, Triton native runtime, and comfy-kitchen W4A8 extension
     # before FA wheel or large weight downloads.
@@ -388,6 +401,7 @@ DEFAULT_PROFILE = "sr528"
 
 def needs(assets, args):
     from h3_runtime_opt import select_h3_352_route
+    from profiles import is_rtx_5090_d, resolve_recavsr720_mode, schedule
     assets.setup_sys_path()
     from avatar.h3.prompt_cpu import resolve_qwen_cpu_plan
 
@@ -429,6 +443,7 @@ def needs(assets, args):
         "vram_used_gib": gpu_spec["vram_used_gib"],
         "vram_free_gib": gpu_spec["vram_free_gib"],
         "is_rtx_50_series": route["is_rtx_50_series"],
+        "is_rtx_5090_d": is_rtx_5090_d(gpu_spec["name"]),
         "vram_le_16g": route["vram_le_16g"],
         "supports_recavsr720": supports_recavsr720,
         "probe_source": gpu_spec["probe_source"],
@@ -443,6 +458,8 @@ def needs(assets, args):
         "h3_50series_p0": route["h3_50series_p0"],
         "cuda_pool_gib": route["cuda_pool_gib"],
         "weight_file": route["weight_file"],
+        "recavsr720_mode": (resolve_recavsr720_mode(gpu_name=gpu_spec["name"]) if args.profile == "recavsr720" else None),
+        "recavsr720_schedule": (schedule("recavsr720", gpu_name=gpu_spec["name"]) if args.profile == "recavsr720" else None),
         "recavsr720_quant": (os.getenv("JOI_RECAVSR_QUANT", "int8_convrot") if args.profile == "recavsr720" else None),
         "recavsr720_color_fix": (os.getenv("JOI_RECAVSR_COLOR_FIX", "wavelet_ema") if args.profile == "recavsr720" else None),
     }
@@ -565,7 +582,7 @@ def smoke(root, args):
     mp4 = directory / Path(result["path"]).name
     report = directory / Path(result["report"]).name
     metrics = json.loads(report.read_text("utf8"))
-    cfg = schedule(args.profile)
+    cfg = schedule(args.profile, gpu_name=metrics.get("gpu_name"))
     expected_s0 = SKIP_S0 if cfg["reuse"] else []
     s0, s1, s2 = metrics["skip_layers_by_step"]
     if (

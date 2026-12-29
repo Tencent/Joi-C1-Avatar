@@ -315,6 +315,11 @@ def load_h3_runtime_opt(
     else:
         ws_cuda_pool_gib = _env_opt_float(source, "JOI_WS_CUDA_POOL_GIB", default_pool)
 
+    win = (os.name == "nt") if is_windows is None else bool(is_windows)
+    # In-process Python async muxing helps Linux recavsr720, whereas on Windows the extra
+    # Python thread competes for the GIL with CUDA Graph / Triton dispatch (can hurt FPS).
+    default_ws_async_mux = bool(is_recavsr720 and not win)
+
     return H3RuntimeOptConfig(
         h3_50series_p0=p0,
         h3_nvfp4=h3_nvfp4,
@@ -329,6 +334,6 @@ def load_h3_runtime_opt(
         ws_tight_kv_cap=ws_tight_kv_cap,
         ws_prompt_headroom=ws_prompt_headroom,
         ws_cuda_pool_gib=ws_cuda_pool_gib,
-        ws_async_mux=_env_bool(source, "JOI_WS_ASYNC_MUX", is_recavsr720),
+        ws_async_mux=_env_bool(source, "JOI_WS_ASYNC_MUX", default_ws_async_mux),
         h3_fast_align=_env_bool(source, "JOI_H3_FAST_ALIGN", False),
     )

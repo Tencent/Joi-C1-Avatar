@@ -32,8 +32,8 @@ def _forward(
     HQ: tl.constexpr,
     HK: tl.constexpr,
     D: tl.constexpr,
-    WHS: tl.constexpr,
-    WWS: tl.constexpr,
+    WH: tl.constexpr,
+    WW: tl.constexpr,
     COLS: tl.constexpr,
     QF: tl.constexpr,
     NF: tl.constexpr,
@@ -66,14 +66,14 @@ def _forward(
     maximum = tl.full((BM,), -float("inf"), tl.float32)
     denominator = tl.full((BM,), 0, tl.float32)
     scale: tl.constexpr = D**-0.5 * 1.4426950408889634
-    for source in tl.static_range(len(WHS)):
+    for source in tl.static_range(TW * R):
         # Preserve FlashDecoder's original block-causal groups, including
         # bidirectional visibility inside each four-frame refinement group.
         plane = ((qt + Q_OFFSET) // R - TW + 1) * R + source
         valid_plane = (plane >= 0) & (plane < NF)
         if valid_plane:
-            wh = WHS[source]
-            ww = WWS[source]
+            wh = WH
+            ww = WW
             cols = COLS
             rows = min(wh + BH - 1, HEIGHT)
             top, left = (
@@ -147,8 +147,8 @@ def _backward_q(
     HQ: tl.constexpr,
     HK: tl.constexpr,
     D: tl.constexpr,
-    WHS: tl.constexpr,
-    WWS: tl.constexpr,
+    WH: tl.constexpr,
+    WW: tl.constexpr,
     COLS: tl.constexpr,
     QF: tl.constexpr,
     NF: tl.constexpr,
@@ -178,14 +178,14 @@ def _backward_q(
     delta = tl.load(DELTA + (batch * HQ + head) * QF * n + qi, valid_q, 0)
     dq = tl.full((BM, D), 0, tl.float32)
     scale: tl.constexpr = D**-0.5
-    for source in tl.static_range(len(WHS)):
+    for source in tl.static_range(TW * R):
         # Preserve FlashDecoder's original block-causal groups, including
         # bidirectional visibility inside each four-frame refinement group.
         plane = ((qt + Q_OFFSET) // R - TW + 1) * R + source
         valid_plane = (plane >= 0) & (plane < NF)
         if valid_plane:
-            wh = WHS[source]
-            ww = WWS[source]
+            wh = WH
+            ww = WW
             cols = COLS
             rows = min(wh + BH - 1, HEIGHT)
             top, left = (
@@ -326,10 +326,6 @@ class _LocalAttention(torch.autograd.Function):
         qf, nf = tokens // (height * width), k.shape[2] // (height * width)
         q_offset = nf - qf
         wh, ww = window
-        whs, wws = (
-            (wh,) * (temporal_window * group_size),
-            (ww,) * (temporal_window * group_size),
-        )
         output = torch.empty_like(q)
         lse = torch.empty((b, hq, tokens), device=q.device, dtype=torch.float32)
         grid = (qf * triton.cdiv(height, 4), triton.cdiv(width, 16), b * hq)
@@ -345,8 +341,8 @@ class _LocalAttention(torch.autograd.Function):
                 hq,
                 hk,
                 d,
-                whs,
-                wws,
+                wh,
+                ww,
                 min(triton.next_power_of_2(ww + 15), triton.next_power_of_2(width)),
                 qf,
                 nf,
@@ -374,10 +370,6 @@ class _LocalAttention(torch.autograd.Function):
         qf, nf = tokens // (height * width), k.shape[2] // (height * width)
         q_offset = nf - qf
         wh, ww = window
-        whs, wws = (
-            (wh,) * (temporal_window * group_size),
-            (ww,) * (temporal_window * group_size),
-        )
         do = grad_output.contiguous()
         delta = (output.float() * do.float()).sum(-1).contiguous()
         dq, dk, dv = torch.empty_like(q), torch.empty_like(k), torch.empty_like(v)
@@ -396,8 +388,8 @@ class _LocalAttention(torch.autograd.Function):
                 hq,
                 hk,
                 d,
-                whs,
-                wws,
+                wh,
+                ww,
                 min(triton.next_power_of_2(ww + 15), triton.next_power_of_2(width)),
                 qf,
                 nf,

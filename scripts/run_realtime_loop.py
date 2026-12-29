@@ -1402,7 +1402,8 @@ def main():
         or args.publish == bool(args.save_video)
     ):
         parser.error("Use --live-dir with --cycles 0 or --save-video with a positive cycle count")
-    config = schedule(args.profile, live=args.publish)
+    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    config = schedule(args.profile, live=args.publish, gpu_name=gpu_name)
     args.size, args.history, args.sink = config["size"], config["history"], config["sink"]
     args.clean_interval, args.elite_reuse = config["clean"], config["reuse"]
     args.skip_s0 = config["skip_s0"]

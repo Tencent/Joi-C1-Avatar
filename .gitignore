@@ -30,7 +30,6 @@ __pycache__/
 *.npy
 *.npz
 *.mp4
-!docs/gallery/dsh_assistant_demo.mp4
 *.wav
 *.log
 /inputs/
