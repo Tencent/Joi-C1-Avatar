@@ -1,8 +1,12 @@
 ---
+pipeline_tag: image-to-video
 license: other
 license_name: minimax-h3-community
 license_link: LICENSE
 base_model: MiniMaxAI/MiniMax-H3
+language:
+- en
+- zh
 tags:
 - image-to-video
 - audio-conditioned
@@ -37,15 +41,11 @@ This repository hosts the **Joi C1-Avatar Turbo** inference weights for consumer
 
 <p align="center"><strong>▶ Project clips</strong>　<a href="https://joi.qq.com/assets/demos/joi_se151_stage_w4a8_1080p.mp4">Stage performance</a> · <a href="https://joi.qq.com/assets/demos/joi_avatar1_q_w4a8_v2.mp4">3D character</a> · <a href="https://joi.qq.com/assets/demos/joi_se149_museum_w4a8_1080p.mp4">Museum guide</a> · <a href="https://joi.qq.com/assets/demos/joi_se150_anime_w4a8_1080p.mp4">Anime workshop</a></p>
 
-<p align="center"><sub>The banner is concept art. Project clips span multiple models and resolutions.</sub></p>
-
 ## Repositories and weights
 
 **This repository provides Joi C1-Avatar Turbo for RTX 4090 (24 GB) and RTX 50-series GPUs (≥ 16 GB VRAM).**
 
 This repository hosts `weights/turbo/avatar.pt`, Joi's H3-fine-tuned `weights/taeh3.safetensors`, and optional Apache-2.0 720p super-resolution weights under `weights/recavsr_720p/`.
-
-> **Why Joi ships a fine-tuned `taeh3.safetensors`**: The original upstream `madebyollin/taehv` TAEH3 checkpoint exhibits noticeable cyan/blue color casts on teeth and facial ringing artifacts when decoding MiniMax H3 video latents. Joi fine-tuned the TAEH3 decoder directly on H3 latents (same architecture, file size and decode speed, MIT-licensed base), removing the teeth color cast and improving reconstruction quality and temporal stability.
 
 | Source | What you need |
 | --- | --- |
