@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Joi Avatar",
-    "description": "面向 DeepSeek Harness 的独立悬浮语音数字人与桌面操控助手。支持连接 Joi Avatar / H3 实时数字人视频或零 GPU 纯语音 TTS 直出；内置 Silero VAD + 本地 30ms SenseVoice 识别、Mem0 长期记忆、一键看屏，以及参考 MiniSkydive 的纯键鼠桌面操控（支持自动 / 操屏 / 后台三态语音切换、虚拟 AI 光标、语音纠偏与 Esc 急停）；独立小窗与置顶画中画自动适配横/方/竖图比例。"
+    "description": "面向 DeepSeek Harness 的独立悬浮语音数字人与桌面操控助手。支持连接 Joi Avatar 实时数字人视频或零 GPU 纯语音 TTS 直出；内置 Silero VAD + 本地 30ms SenseVoice 识别、Mem0 长期记忆、一键看屏，以及参考 MiniSkydive 的纯键鼠桌面操控（支持自动 / 操屏 / 后台三态语音切换、虚拟 AI 光标、语音纠偏与 Esc 急停）；独立小窗与置顶画中画自动适配横/方/竖图比例。"
   }
 }
