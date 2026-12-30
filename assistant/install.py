@@ -67,7 +67,12 @@ def install_requirements(py: Path, pip_index: str | None = None):
         cmd += ['-i', pip_index]
     run(cmd, check=False)
 
-    req_cmd = [str(py), '-m', 'pip', 'install', '-r', str(ROOT.parent / 'requirements' / 'dsh.txt')]
+    req_file = ROOT / 'requirements' / 'dsh.txt'
+    if not req_file.is_file():
+        req_file = ROOT.parent / 'requirements' / 'dsh.txt'
+    if not req_file.is_file():
+        req_file = ROOT / 'requirements.txt'
+    req_cmd = [str(py), '-m', 'pip', 'install', '-r', str(req_file)]
     if pip_index:
         req_cmd += ['-i', pip_index]
     run(req_cmd)

@@ -2,6 +2,34 @@
   "name": "joi-avatar-dsh",
   "version": "0.5.0",
   "description": "Floating Joi Avatar voice & desktop-control companion for DeepSeek Harness (supports H3 real-time video and zero-GPU TTS audio-only mode, local SenseVoice ASR, Mem0 memory, screen vision, and MiniSkydive-aligned macOS/Windows GUI control)",
+  "license": "Apache-2.0",
+  "author": "Joi Team",
+  "icon": "./icon.svg",
+  "homepage": "https://github.com/Tencent/Joi-C1-Avatar/tree/main/assistant",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tencent/Joi-C1-Avatar.git",
+    "directory": "assistant/plugin"
+  },
+  "bugs": {
+    "url": "https://github.com/Tencent/Joi-C1-Avatar/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "avatar",
+    "voice",
+    "tts",
+    "asr",
+    "computer-use",
+    "joi"
+  ],
+  "engines": {
+    "node": ">=18",
+    "dsh": ">=0.1.0"
+  },
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -18,8 +46,13 @@
     "README.md",
     "cordis.patch.yml",
     "locale/*.json",
-    "icon.svg"
+    "icon.svg",
+    "backend"
   ],
+  "scripts": {
+    "prepack": "node ./scripts/pack-backend.mjs --prepare",
+    "postpack": "node ./scripts/pack-backend.mjs --clean"
+  },
   "dsh": {
     "bundle": {
       "patch": [
