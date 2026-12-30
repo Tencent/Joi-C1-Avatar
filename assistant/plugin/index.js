@@ -37,17 +37,22 @@ function venvPythonPath(serviceDir) {
 }
 
 function resolveServiceDir(configured) {
-  if (configured) return { dir: configured, standalone: false };
-  if (existsSync(path.join(REPO_ROOT, 'avatar_lite'))) {
-    return { dir: REPO_ROOT, standalone: false };
+  if (configured) return { dir: configured, sourceDir: null, standalone: false };
+  const inNodeModules = PLUGIN_DIR.includes(`${path.sep}node_modules${path.sep}`);
+  const hasParentBackend = existsSync(path.join(REPO_ROOT, 'avatar_lite'));
+  if (hasParentBackend && !inNodeModules) {
+    return { dir: REPO_ROOT, sourceDir: null, standalone: false };
+  }
+  if (hasParentBackend && inNodeModules) {
+    return { dir: STANDALONE_HOME, sourceDir: REPO_ROOT, standalone: true };
   }
   if (existsSync(path.join(BUNDLED_BACKEND_DIR, 'avatar_lite'))) {
-    return { dir: STANDALONE_HOME, standalone: true };
+    return { dir: STANDALONE_HOME, sourceDir: BUNDLED_BACKEND_DIR, standalone: true };
   }
-  return { dir: REPO_ROOT, standalone: false };
+  return { dir: REPO_ROOT, sourceDir: null, standalone: false };
 }
 
-function syncBundledBackend(targetDir, version, logLine) {
+function syncBundledBackend(targetDir, sourceDir, version, logLine) {
   mkdirSync(targetDir, { recursive: true });
   const markerPath = path.join(targetDir, '.bundle_version');
   const current = existsSync(markerPath) ? readFileSync(markerPath, 'utf8').trim() : '';
@@ -55,10 +60,17 @@ function syncBundledBackend(targetDir, version, logLine) {
   if (!needsSync) return false;
   logLine(`正在同步内置后端 (${version}) 到 ${targetDir} ...`);
   for (const entry of ['avatar_lite', 'web', 'examples', 'requirements', 'install.py', '.env.example']) {
-    const src = path.join(BUNDLED_BACKEND_DIR, entry);
+    const src = path.join(sourceDir, entry);
     if (existsSync(src)) {
       cpSync(src, path.join(targetDir, entry), { recursive: true, force: true });
     }
+  }
+  // When installed from the monorepo root via GitHub, requirements/dsh.txt sits one level above assistant/.
+  const targetReq = path.join(targetDir, 'requirements', 'dsh.txt');
+  const parentReq = path.resolve(sourceDir, '..', 'requirements', 'dsh.txt');
+  if (!existsSync(targetReq) && existsSync(parentReq)) {
+    mkdirSync(path.dirname(targetReq), { recursive: true });
+    cpSync(parentReq, targetReq, { force: true });
   }
   writeFileSync(markerPath, `${version}\n`, 'utf8');
   return true;
@@ -154,8 +166,8 @@ export function apply(ctx, config = {}) {
     try {
       const resolved = resolveServiceDir(config.serviceDir);
       const serviceDir = resolved.dir;
-      if (resolved.standalone) {
-        syncBundledBackend(serviceDir, readPluginVersion(), logLine);
+      if (resolved.standalone && resolved.sourceDir) {
+        syncBundledBackend(serviceDir, resolved.sourceDir, readPluginVersion(), logLine);
         if (!config.python && !process.env.JOI_AVATAR_PYTHON && !existsSync(venvPythonPath(serviceDir))) {
           state.status = 'starting';
           await runBootstrapInstall(serviceDir, logLine);
