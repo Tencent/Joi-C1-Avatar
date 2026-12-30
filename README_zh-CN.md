@@ -31,7 +31,7 @@
 ## 📣 最新动态
 
 - **[2026-12]** 正式开源 **Joi C1-Avatar Turbo** 推理运行时与权重（[`tencent/Joi-C1-Avatar`](https://huggingface.co/tencent/Joi-C1-Avatar)），同步发布本地工作台 / Live WebSocket 服务、纯 CPU **DSH 桌面语音数字人助手插件**（`assistant/`）与一键安装 Skill（`$setup-joi-avatar-turbo`、`$setup-joi-avatar-dsh`）。
-- **[2026-12]** 发布技术报告 *Joi 1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence*（[arXiv:2612.35768](https://arxiv.org/abs/2612.35768)）。
+- **[2026-12]** 发布技术报告 *Joi C1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence*（[arXiv:2612.35768](https://arxiv.org/abs/2612.35768)）。
 
 <a id="demos"></a>
 ## 🎬 效果演示
@@ -315,9 +315,9 @@ python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py diagnose --probe-url
 如果 **Joi C1-Avatar** 对你的研究或项目有所帮助，欢迎引用我们的论文（[arXiv:2612.35768](https://arxiv.org/abs/2612.35768)）：
 
 ```bibtex
-@misc{li2026joi1realtimecausal,
-  title         = {Joi 1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence},
-  author        = {Zhengjia Li and Mingjun Zhao and Xiaopeng Sun and Siqi Chen and Jie Yang and Haolan Chen and Yanyifan Wang and Zhehao Fan and Jia He and Xiangheng He and Junjie Zhang and Wenbin Liu and Jinbo Huang and Peng Cao and Jian Tang and Jiang Bian and Zang Li and Yu Xu},
+@misc{li2026joic1realtimecausal,
+  title         = {Joi C1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence},
+  author        = {Zhengjia Li and Mingjun Zhao and Xiaopeng Sun and Siqi Chen and Jie Yang and Haolan Chen and Yanyifan Wang and Zhehao Fan and Jia He and Xiangheng He and Junjie Zhang and Wenbin Liu and Jinbo Huang and Wenqi Wang and Peng Cao and Jian Tang and Jiang Bian and Zang Li and Yu Xu},
   year          = {2026},
   eprint        = {2612.35768},
   archivePrefix = {arXiv},

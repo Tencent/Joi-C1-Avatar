@@ -101,9 +101,9 @@ Scan the QR code below to join the **Joi-C1-Avatar** WeChat community group for 
 If you find **Joi C1-Avatar** helpful in your research or projects, please consider citing our paper ([arXiv:2612.35768](https://arxiv.org/abs/2612.35768)):
 
 ```bibtex
-@misc{li2026joi1realtimecausal,
-  title         = {Joi 1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence},
-  author        = {Zhengjia Li and Mingjun Zhao and Xiaopeng Sun and Siqi Chen and Jie Yang and Haolan Chen and Yanyifan Wang and Zhehao Fan and Jia He and Xiangheng He and Junjie Zhang and Wenbin Liu and Jinbo Huang and Peng Cao and Jian Tang and Jiang Bian and Zang Li and Yu Xu},
+@misc{li2026joic1realtimecausal,
+  title         = {Joi C1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence},
+  author        = {Zhengjia Li and Mingjun Zhao and Xiaopeng Sun and Siqi Chen and Jie Yang and Haolan Chen and Yanyifan Wang and Zhehao Fan and Jia He and Xiangheng He and Junjie Zhang and Wenbin Liu and Jinbo Huang and Wenqi Wang and Peng Cao and Jian Tang and Jiang Bian and Zang Li and Yu Xu},
   year          = {2026},
   eprint        = {2612.35768},
   archivePrefix = {arXiv},
