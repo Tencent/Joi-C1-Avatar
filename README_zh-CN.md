@@ -331,6 +331,7 @@ python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py diagnose --probe-url
 | [Comfy Kitchen](https://github.com/Comfy-Org/comfy-kitchen) · [FlashAttention](https://github.com/Dao-AILab/flash-attention) · [Triton](https://github.com/triton-lang/triton) | 量化矩阵运算、注意力机制与融合算子 |
 | [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive) | `assistant/` 桌面电脑操控引擎参考架构 |
 
+<!-- 社区二维码暂时关闭
 ## 💬 社区交流
 
 欢迎扫描下方二维码加入 **Joi-C1-Avatar** 微信交流群，反馈问题、交流部署经验并获取最新动态。
@@ -338,6 +339,7 @@ python3 skills/setup-joi-avatar-dsh/scripts/bootstrap.py diagnose --probe-url
 <p align="center">
   <img src="docs/gallery/wechat_group_qr.jpg" width="240" alt="Joi-C1-Avatar 微信交流群二维码">
 </p>
+-->
 
 ## 📚 引用
 

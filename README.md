@@ -331,6 +331,7 @@ We thank the following projects and contributors. See [third-party notices](THIR
 | [Comfy Kitchen](https://github.com/Comfy-Org/comfy-kitchen) · [FlashAttention](https://github.com/Dao-AILab/flash-attention) · [Triton](https://github.com/triton-lang/triton) | Quantized matrix operations, attention and fused kernels |
 | [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive) | Reference architecture for the `assistant/` desktop computer-use engine |
 
+<!-- Community QR temporarily hidden
 ## 💬 Community
 
 Scan the QR code below to join the **Joi-C1-Avatar** WeChat community group for discussions, deployment help, and updates.
@@ -338,6 +339,7 @@ Scan the QR code below to join the **Joi-C1-Avatar** WeChat community group for 
 <p align="center">
   <img src="docs/gallery/wechat_group_qr.jpg" width="240" alt="Joi-C1-Avatar WeChat Group QR Code">
 </p>
+-->
 
 ## 📚 Citation
 
