@@ -88,6 +88,7 @@ For manual installation, keep these paths relative to `JOI_MODEL_ROOT` (default 
 - [ ] **Joi-Refiner** — Release the Joi-Refiner real-time video super-resolution & refinement code and weights.
 - [ ] **Lower-VRAM GPU support** — Support consumer GPUs with lower VRAM (< 16 GB).
 
+<!-- Community QR temporarily hidden
 ## Community
 
 Scan the QR code below to join the **Joi-C1-Avatar** WeChat community group for discussions, deployment help, and updates.
@@ -95,6 +96,7 @@ Scan the QR code below to join the **Joi-C1-Avatar** WeChat community group for 
 <p align="center">
   <img src="./wechat_group_qr.jpg" width="260" alt="Joi-C1-Avatar WeChat Group QR Code">
 </p>
+-->
 
 ## Citation
 
