@@ -45,7 +45,16 @@ PUBLIC = Path(__file__).resolve().parent / "studio"
 WORKER = ROOT / "scripts" / "infer_turbo.py"
 CASES = ("01", "04", "09", "12")
 CYCLES = (1, 2, 3)
-from profiles import DEFAULT_PROFILE, PROFILES, REALTIME_ALIASES, resolve_profile
+from h3_runtime_opt import detect_gpu_info
+from config_registry import EXAMPLES_DIR, api_presets_payload, get_preset, preset_to_env
+from profiles import (
+    DEFAULT_PROFILE,
+    PROFILES,
+    REALTIME_ALIASES,
+    is_square_only_mode,
+    resolve_profile,
+    schedule,
+)
 from bundle_paths import CACHE_DIR, H3_MODEL_DIR, MODELS_DIR, setup_sys_path
 
 setup_sys_path()
@@ -231,6 +240,16 @@ class Service:
         self.prompt_config = self.prompt_encoder = self.audio_encoder = None
         self.ws_runtime = None
         self.ws_url = None
+        try:
+            _, self.gpu_name, _ = detect_gpu_info(0)
+        except Exception:
+            self.gpu_name = None
+
+    def _square_crop_size_for(self, profile: str | None = None) -> int | None:
+        target = profile if (isinstance(profile, str) and profile in PROFILES) else self.profile
+        if is_square_only_mode(target, gpu_name=self.gpu_name):
+            return int(schedule(target, gpu_name=self.gpu_name)["size"])
+        return None
 
     def get_ws_runtime(self):
         if self.ws_runtime is None:
@@ -320,10 +339,52 @@ class Service:
         from elite44l.prepare_input import reference_frames
 
         encoder = self._get_prompt_encoder()
-        frames = reference_frames(session.image_path)
+        frames = reference_frames(
+            session.image_path,
+            square_crop_size=getattr(session, "square_crop_size", None),
+        )
         started = time.perf_counter()
         embeds, tags = encoder.encode(prompt, frames, cancel=session.cancel)
         return embeds, tags, encoder.last_source, round((time.perf_counter() - started) * 1000, 2)
+
+    def prewarm_prompts(
+        self,
+        image_path: Path,
+        prompts: list[str] | None,
+        *,
+        skip_prompt: str = "",
+        square_crop_size: int | None = None,
+    ) -> int:
+        """Asynchronously pre-encode common prompts into FeatureCache (RAM + disk) (P1-1)."""
+        if not prompts:
+            return 0
+        seen = {(skip_prompt or "").strip()}
+        queue: list[str] = []
+        for raw in prompts:
+            if not isinstance(raw, str):
+                continue
+            text = raw.strip()
+            if text and text not in seen and len(text) <= 2000:
+                seen.add(text)
+                queue.append(text)
+        if not queue:
+            return 0
+
+        def _warm_batch():
+            from elite44l.prepare_input import reference_frames
+
+            encoder = self._get_prompt_encoder()
+            frames = reference_frames(image_path, square_crop_size=square_crop_size)
+            for text in queue:
+                if self.closing:
+                    break
+                try:
+                    encoder.encode(text, frames)
+                except Exception:
+                    pass
+
+        self._prompt_worker().submit(_warm_batch)
+        return len(queue)
 
     def _get_audio_encoder(self):
         from avatar.conditioning_cache import default_cache
@@ -386,7 +447,12 @@ class Service:
             "ready": not busy,
             "in_flight": int(busy),
             "current": current,
-            "defaults": {"case": self.case, "cycles": self.cycles, "profile": self.profile},
+            "defaults": {
+                "case": self.case,
+                "cycles": self.cycles,
+                "profile": self.profile,
+                "square_only": is_square_only_mode(self.profile, gpu_name=self.gpu_name),
+            },
             "output_dir": str(self.out),
             "realtime_ws_path": "/v1/realtime/video",
             "websocket_url": self.ws_url,
@@ -410,7 +476,8 @@ class Service:
             self.current = None
 
     def prepare(
-        self, image, image_name, audio, audio_name, prompt, duration=None, audio_start=0.0, segments=None
+        self, image, image_name, audio, audio_name, prompt, duration=None, audio_start=0.0, segments=None,
+        prompts=None, profile=None,
     ):
         if (
             not math.isfinite(audio_start)
@@ -426,6 +493,7 @@ class Service:
             len(segments) > 40 or any(not 0 <= s["start"] <= 600 or len(s["prompt"]) > 2000 for s in segments)
         ):
             raise ValueError("分段提示词或时间超限")
+        square_crop_size = self._square_crop_size_for(profile)
         source = os.getenv("JOI_QWEN_SOURCE", "gguf")
         text_assets = (H3_MODEL_DIR / "text_encoder", H3_MODEL_DIR / "processor") if source == "original" else (
             MODELS_DIR / "qwen_text_encoder",
@@ -434,14 +502,14 @@ class Service:
                               ROOT / "avatar/h3", ROOT / "avatar/conditioning_cache.py",
                               ROOT / "scripts/elite44l/prepare_input.py", ROOT / "scripts/elite44l/qwen_cpu.py")
         qwen_plan = self._qwen_cpu_plan()
-        policy = [source, qwen_plan["fused"], qwen_plan["dtype"]]
+        policy = [source, qwen_plan["fused"], qwen_plan["dtype"], qwen_plan.get("quant", "bf16"), qwen_plan.get("int4_group_size", 128)]
+        key_parts = ["turbo-hqref-v2", build, policy, len(image), prompt, duration, audio_start, segments, self.encode_device]
+        if square_crop_size is not None:
+            key_parts.append(f"square_crop={square_crop_size}")
         key = hashlib.sha256(
             image
             + (audio or b"")
-            + json.dumps(
-                ["turbo-hqref-v2", build, policy, len(image), prompt, duration, audio_start, segments, self.encode_device],
-                ensure_ascii=False,
-            ).encode("utf-8")
+            + json.dumps(key_parts, ensure_ascii=False).encode("utf-8")
         ).hexdigest()[:24]
         work = self.prepare_root / key
         work.mkdir(parents=True, exist_ok=True)
@@ -463,20 +531,20 @@ class Service:
                 audio_path = work / "voice.wav"
                 audio_path.write_bytes(audio)
             job = work / "job.json"
+            job_payload = dict(
+                image=image_path.name,
+                audio=audio_path.name if audio_path else None,
+                sample=name,
+                prompt=prompt,
+                duration=duration,
+                audio_start=audio_start,
+                segments=segments,
+                device=self.encode_device,
+            )
+            if square_crop_size is not None:
+                job_payload["square_crop_size"] = square_crop_size
             job.write_text(
-                json.dumps(
-                    dict(
-                        image=image_path.name,
-                        audio=audio_path.name if audio_path else None,
-                        sample=name,
-                        prompt=prompt,
-                        duration=duration,
-                        audio_start=audio_start,
-                        segments=segments,
-                        device=self.encode_device,
-                    ),
-                    ensure_ascii=False,
-                ),
+                json.dumps(job_payload, ensure_ascii=False),
                 encoding="utf-8",
             )
             log = work / "prepare.log"
@@ -494,17 +562,28 @@ class Service:
             prep_env = dict(os.environ)
             if qwen_plan["resident_mode"] != "on":
                 prep_env["JOI_QWEN_RESIDENT"] = "0"
+                prep_env["JOI_QWEN_NUMA_TP"] = "1"
                 prep_env.setdefault("JOI_QWEN_FUSED", "1" if qwen_plan["fused"] else "0")
                 prep_env.setdefault("JOI_QWEN_CPU_DTYPE", qwen_plan["dtype"])
+                prep_env.setdefault("JOI_QWEN_CPU_QUANT", qwen_plan.get("quant", "bf16"))
+                prep_env.setdefault("JOI_QWEN_CPU_KERNEL", qwen_plan.get("cpu_kernel", "aten"))
+                prep_env.setdefault("JOI_QWEN_INT4_GROUP_SIZE", str(qwen_plan.get("int4_group_size", 128)))
                 prep_env.setdefault("JOI_QWEN_THREADS", str(qwen_plan["threads"]))
             if self.worker(cmd, log, env=prep_env):
                 raise ValueError(log.read_text(encoding="utf8", errors="replace").strip()[-700:])
+        image_disk = work / "upload.png"
+        if not image_disk.is_file():
+            image_disk.write_bytes(image)
+        prewarm_queued = self.prewarm_prompts(
+            image_disk, prompts, skip_prompt=prompt, square_crop_size=square_crop_size
+        )
         elapsed_ms = round((time.monotonic() - started) * 1000)
         payload = {
             "status": "ready",
             "sample": name,
             "cache_dir": str(work),
             "cached": cached,
+            "prewarm_queued": prewarm_queued,
             "elapsed_ms": elapsed_ms,
         }
         payload.update(json.loads(summary.read_text(encoding="utf8")))
@@ -540,6 +619,7 @@ class Service:
             duration=duration,
             audio_start=audio_start,
             segments=segments,
+            profile=profile,
         )
         if status != 200:
             return status, payload
@@ -569,6 +649,7 @@ class Service:
             )
             session = LiveSession(sid, sdir, live_dir, proc)
             session.image_path = Path(payload["cache_dir"]) / "upload.png"
+            session.square_crop_size = self._square_crop_size_for(profile)
             session.seconds = payload["seconds"]
             self.sessions.clear()
             self.sessions[sid] = session
@@ -1022,6 +1103,8 @@ class Handler(RangeHTTPRequestHandler):
                 duration=duration,
                 audio_start=audio_start,
                 segments=segments,
+                prompts=body.get("prompts") if isinstance(body.get("prompts"), list) else None,
+                profile=body.get("profile") if body.get("profile") in PROFILES else None,
             )
         except Exception as exc:  # noqa: BLE001 - surfaced to the caller
             status, payload = (
@@ -1444,6 +1527,29 @@ def create_asgi_app(
             return Response(status_code=403)
         return _json(200, inventory())
 
+    @app.get("/api/presets")
+    async def api_presets(request: Request):
+        if not _host_allowed(request):
+            return Response(status_code=403)
+        try:
+            cap, gpu_name, total_mem = detect_gpu_info(0)
+        except Exception:
+            cap, gpu_name, total_mem = None, None, None
+        return _json(
+            200,
+            api_presets_payload(gpu_name=gpu_name, capability=cap, total_memory_bytes=total_mem),
+        )
+
+    @app.get("/examples/file/{relpath:path}")
+    async def example_file(relpath: str, request: Request):
+        if not _host_allowed(request):
+            return Response(status_code=403)
+        base = EXAMPLES_DIR.resolve()
+        target = (base / relpath).resolve()
+        if not target.is_relative_to(base) or not target.is_file():
+            return Response(status_code=404)
+        return FileResponse(str(target), headers={"Cache-Control": "no-store"})
+
     @app.get("/reference/{case}")
     async def reference_case(case: str, request: Request):
         if not _host_allowed(request):
@@ -1587,6 +1693,8 @@ def create_asgi_app(
             status, payload = await _run_sync(
                 service.prepare, image, image_name, audio, audio_name,
                 prompt, duration=duration, audio_start=audio_start, segments=segments,
+                prompts=body.get("prompts") if isinstance(body.get("prompts"), list) else None,
+                profile=body.get("profile") if body.get("profile") in PROFILES else None,
             )
         except Exception as exc:
             status, payload = 500, {"error": {"type": "prepare_error", "request_id": request_id, "message": f"{type(exc).__name__}: {exc}", "retryable": False}}
@@ -1770,11 +1878,37 @@ def main():
         "--realtime",
         choices=tuple(REALTIME_ALIASES),
         default=None,
-        help="shortcut matching launch.sh: 540/528 (sr528, default), 352 (h3only352), 720 (recavsr720 for RTX 5090 / 5090 D)",
+        help="shortcut matching launch.sh: 720 (recavsr720, default on RTX 4090 square / RTX 5090 / 5090 D), 540/528 (sr528, 16:9/9:16 on 4090), 448 (h3only448, native 448x448 no SR), 352 (h3only352)",
+    )
+    mode_sel.add_argument(
+        "--preset",
+        default=None,
+        help="JSON preset ID or alias from configs/presets/ (run `python run.py presets` to list)",
+    )
+    mode_sel.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="Path to a preset JSON file (e.g. configs/presets/rtx4090_720p_square.json)",
     )
     parser.add_argument("--encode-device", default="cuda", choices=("cuda", "cpu"))
     args = parser.parse_args()
-    args.profile = resolve_profile(args.profile, realtime=args.realtime)
+    try:
+        _, detected_gpu_name, _ = detect_gpu_info(0)
+    except Exception:
+        detected_gpu_name = None
+    if args.preset or args.config:
+        try:
+            active_preset = get_preset(args.config if args.config else args.preset)
+        except (ValueError, FileNotFoundError) as exc:
+            parser.error(str(exc))
+        for key, value in preset_to_env(active_preset).items():
+            os.environ[key] = value
+        args.profile = active_preset["pipeline"]["profile"]
+    else:
+        args.profile = resolve_profile(args.profile, realtime=args.realtime, gpu_name=detected_gpu_name)
+    if args.profile == "recavsr720" and os.name != "nt":
+        os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     if "," in os.getenv("CUDA_VISIBLE_DEVICES", ""):
         parser.error("Select one GPU with CUDA_VISIBLE_DEVICES")
     os.environ.setdefault("PYTHONUTF8", "1")

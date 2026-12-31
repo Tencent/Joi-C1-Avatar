@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "rtx4090_540p_rect",
+  "aliases": ["4090-540p", "4090-rect", "sr528", "540p"],
+  "title": {
+    "zh": "540p 轻量超分 · 横竖屏长图（RTX 4090 备选 / 通用兼容）",
+    "en": "540p Lightweight SR · All Aspects (RTX 4090 Rect / General)"
+  },
+  "summary": {
+    "zh": "RTX 4090 需要 16:9 横屏 / 9:16 竖屏输出时的推荐方案：H3 352p W4A8 + QuickSRNet_Small 1.5×，免下载 ReCaVSR-5B 权重，4090 稳态约 29 FPS。",
+    "en": "Recommended on RTX 4090 when 16:9 landscape or 9:16 portrait output is needed: H3 352p W4A8 + QuickSRNet_Small 1.5x (~29 FPS steady on RTX 4090, no ReCaVSR-5B download)."
+  },
+  "pipeline": {
+    "profile": "sr528",
+    "size": 352,
+    "sr": "quicksr_1.5x",
+    "square_only": false,
+    "schedule": {
+      "skip_s0": [4, 6, 8, 11, 12, 18],
+      "reuse": 32,
+      "clean": 3,
+      "history": 2,
+      "sink": 1
+    }
+  },
+  "runtime": {
+    "h3_quant": "w4a8",
+    "p0_low_vram": false,
+    "video_codec": "x264"
+  },
+  "weight_groups": ["core"],
+  "expected": {
+    "aspects": ["16:9", "9:16", "1:1"],
+    "resolution": "960×528 / 528×960 / 528×528",
+    "fps": "~29 FPS (RTX 4090)",
+    "vram": "~12–15 GiB"
+  },
+  "examples": ["stage_singing_16x9", "shenlubai_wave_9x16", "hanfu_star_eyes"]
+}

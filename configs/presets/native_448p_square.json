@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "native_448p_square",
+  "aliases": ["448", "448p", "h3only448"],
+  "title": {
+    "zh": "原生 448×448 方图（无超分 · 4090 / 50 系 16 GB 轻量备选）",
+    "en": "Native 448x448 Square (No SR · 4090 / 50-Series 16 GB)"
+  },
+  "summary": {
+    "zh": "不做超分，非方图自动短边缩放至 448 并居中裁剪为 448×448（28×28 latent），免去超分权重与额外显存开销；50 系 16 GB 自动启用 NVFP4 + P0，4090 使用 W4A8。",
+    "en": "No super-resolution: resizes short edge to 448 and center-crops to native 448x448 (28x28 latent) with zero SR overhead. Auto NVFP4+P0 on 50-series <= 16 GB, W4A8 on RTX 4090."
+  },
+  "pipeline": {
+    "profile": "h3only448",
+    "size": 448,
+    "sr": null,
+    "square_only": true,
+    "schedule": {
+      "skip_s0": [4, 6, 8, 11, 12, 18],
+      "reuse": 32,
+      "clean": 3,
+      "history": 2,
+      "sink": 1
+    }
+  },
+  "runtime": {
+    "h3_quant": "auto",
+    "p0_low_vram": "auto",
+    "video_codec": "x264"
+  },
+  "weight_groups": ["core"],
+  "expected": {
+    "aspects": ["1:1"],
+    "resolution": "448×448",
+    "fps": "26–29 FPS",
+    "vram": "~11–14 GiB"
+  },
+  "examples": ["hanfu_star_eyes", "catgirl_devil", "puppy_hearts_wink"]
+}

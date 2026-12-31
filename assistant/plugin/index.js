@@ -1,7 +1,7 @@
 // Bundled from @deepseek-ai/schemastery 3.20.0 so this locally linked plugin
 // can declare a Config schema without requiring a separate install step.
 import Schema from './vendor-schemastery.js';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import os from 'node:os';
@@ -56,7 +56,9 @@ function syncBundledBackend(targetDir, sourceDir, version, logLine) {
   mkdirSync(targetDir, { recursive: true });
   const markerPath = path.join(targetDir, '.bundle_version');
   const current = existsSync(markerPath) ? readFileSync(markerPath, 'utf8').trim() : '';
-  const needsSync = current !== version || !existsSync(path.join(targetDir, 'avatar_lite'));
+  const needsSync = current !== version
+    || !existsSync(path.join(targetDir, 'avatar_lite'))
+    || !existsSync(path.join(targetDir, 'requirements', 'dsh.txt'));
   if (!needsSync) return false;
   logLine(`正在同步内置后端 (${version}) 到 ${targetDir} ...`);
   for (const entry of ['avatar_lite', 'web', 'examples', 'requirements', 'install.py', '.env.example']) {
@@ -76,12 +78,120 @@ function syncBundledBackend(targetDir, sourceDir, version, logLine) {
   return true;
 }
 
-function runBootstrapInstall(targetDir, logLine) {
-  const sysPython = process.platform === 'win32' ? 'python' : 'python3';
+function findBootstrapPython(configured) {
+  const home = os.homedir();
+  const candidates = [];
+  if (configured) candidates.push([configured, []]);
+  if (process.env.JOI_AVATAR_PYTHON) candidates.push([process.env.JOI_AVATAR_PYTHON, []]);
+  if (process.platform === 'win32') {
+    const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+    for (const ver of ['Python313', 'Python312', 'Python311', 'Python310']) {
+      candidates.push([path.join(localAppData, 'Programs', 'Python', ver, 'python.exe'), []]);
+      candidates.push([path.join('C:\\', ver, 'python.exe'), []]);
+    }
+    for (const conda of ['miniconda3', 'anaconda3', 'miniforge3']) {
+      candidates.push([path.join(home, conda, 'python.exe'), []]);
+    }
+    candidates.push(
+      ['py', ['-3.13']],
+      ['py', ['-3.12']],
+      ['py', ['-3.11']],
+      ['py', ['-3.10']],
+      ['py', ['-3']],
+      ['python', []],
+      ['python3', []],
+    );
+  } else {
+    candidates.push(
+      ['python3.13', []],
+      ['python3.12', []],
+      ['python3.11', []],
+      ['python3.10', []],
+      ['/opt/homebrew/bin/python3', []],
+      ['/usr/local/bin/python3', []],
+      [path.join(home, 'miniconda3', 'bin', 'python3'), []],
+      [path.join(home, 'anaconda3', 'bin', 'python3'), []],
+      [path.join(home, 'miniforge3', 'bin', 'python3'), []],
+      [path.join(home, '.pyenv', 'shims', 'python3'), []],
+      ['python3', []],
+    );
+  }
+  const seen = new Set();
+  for (const [cmd, prefix] of candidates) {
+    const key = `${cmd} ${prefix.join(' ')}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (path.isAbsolute(cmd) && !existsSync(cmd)) continue;
+    try {
+      const res = spawnSync(cmd, [...prefix, '-c', 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")'], {
+        encoding: 'utf8',
+        timeout: 4000,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      if (res.status === 0 && res.stdout) {
+        const [maj, min] = res.stdout.trim().split('.').map(Number);
+        if (maj > 3 || (maj === 3 && min >= 10)) {
+          return { cmd, prefix, version: `${maj}.${min}` };
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function tryAutoInstallPython(logLine, onProgress) {
+  if (process.platform !== 'win32') return Promise.resolve(false);
+  const check = spawnSync('winget', ['--version'], { encoding: 'utf8', timeout: 4000, stdio: ['ignore', 'pipe', 'ignore'] });
+  if (check.status !== 0) return Promise.resolve(false);
+  return new Promise(resolve => {
+    const msg = '未检测到 Python 3.10+，正在通过 winget 自动安装 Python 3.11（无需管理员权限，约 1~2 分钟）...';
+    logLine(msg);
+    if (onProgress) onProgress(msg);
+    const child = spawn('winget', [
+      'install', '--id', 'Python.Python.3.11', '-e',
+      '--scope', 'user', '--silent',
+      '--accept-package-agreements', '--accept-source-agreements',
+    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const onData = chunk => {
+      for (const line of chunk.toString('utf8').split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (trimmed) logLine(`[winget] ${trimmed}`);
+      }
+    };
+    child.stdout?.on('data', onData);
+    child.stderr?.on('data', onData);
+    child.once('error', () => resolve(false));
+    child.once('exit', code => resolve(code === 0));
+  });
+}
+
+function missingPythonMessage(triedAuto) {
+  if (process.platform === 'win32') {
+    const prefix = triedAuto ? '未检测到 Python 3.10+（自动安装未成功）。' : '未检测到 Python 3.10+。';
+    return `${prefix}请前往 https://www.python.org/downloads/ 安装 Python 3.11（安装时勾选 "Add python.exe to PATH"），或执行 winget install Python.Python.3.11，完成后重启 DSH。`;
+  }
+  return '未检测到 Python 3.10+。请先安装 Python 3.10+（如 macOS 执行 brew install python@3.11，或前往 https://www.python.org/downloads/），安装完成后重启 DSH。';
+}
+
+async function runBootstrapInstall(targetDir, logLine, configuredPython, onProgress) {
+  let py = findBootstrapPython(configuredPython);
+  let triedAuto = false;
+  if (!py && !configuredPython) {
+    triedAuto = process.platform === 'win32';
+    const installed = await tryAutoInstallPython(logLine, onProgress);
+    if (installed) {
+      py = findBootstrapPython(null);
+    }
+  }
+  if (!py) {
+    throw new Error(missingPythonMessage(triedAuto));
+  }
   const installer = path.join(targetDir, 'install.py');
   return new Promise((resolve, reject) => {
-    logLine('首次运行独立插件，正在自动创建 Python 环境并下载 Silero VAD（仅需一次）...');
-    const child = spawn(sysPython, ['-u', installer, '--skip-dsh'], {
+    const startMsg = `首次运行独立插件，正在使用 Python ${py.version} 创建环境并安装依赖（约需 1~2 分钟，仅首次）...`;
+    logLine(startMsg);
+    if (onProgress) onProgress(startMsg);
+    const child = spawn(py.cmd, [...py.prefix, '-u', installer, '--skip-dsh'], {
       cwd: targetDir,
       env: { ...process.env, PYTHONUNBUFFERED: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -91,12 +201,18 @@ function runBootstrapInstall(targetDir, logLine) {
       const text = chunk.toString('utf8');
       tail = (tail + text).slice(-2000);
       for (const line of text.split(/\r?\n/)) {
-        if (line.trim()) logLine(line);
+        const trimmed = line.trim();
+        if (trimmed) {
+          logLine(trimmed);
+          if (onProgress && trimmed.startsWith('[joi-avatar-install]')) {
+            onProgress(trimmed.replace(/^\[joi-avatar-install\]\s*/, ''));
+          }
+        }
       }
     };
     child.stdout?.on('data', onData);
     child.stderr?.on('data', onData);
-    child.once('error', err => reject(new Error(`无法启动 Python 安装器 (${sysPython}): ${err.message}`)));
+    child.once('error', err => reject(new Error(`无法启动 Python 安装器 (${py.cmd}): ${err.message}`)));
     child.once('exit', code => {
       if (code === 0) resolve();
       else reject(new Error(`自动初始化后端失败 (code=${code}): ${tail.trim().slice(-400)}`));
@@ -140,7 +256,7 @@ async function probe(url) {
 
 export function apply(ctx, config = {}) {
   const log = ctx.logger ?? console;
-  const state = { url: null, status: 'starting', error: null, child: null, ready: false };
+  const state = { url: null, status: 'starting', error: null, message: '正在启动 Avatar 后端...', child: null, ready: false };
   let disposed = false;
   let startPromise = Promise.resolve();
 
@@ -154,12 +270,12 @@ export function apply(ctx, config = {}) {
     if (state.ready) {
       const live = await probe(state.url);
       if (live) {
-        return { url: state.url, status: 'ready', error: null, asr: Boolean(live.asr), h3: Boolean(live.h3) };
+        return { url: state.url, status: 'ready', error: null, message: null, asr: Boolean(live.asr), h3: Boolean(live.h3) };
       }
       state.ready = false;
       if (state.status === 'ready') state.status = 'stopped';
     }
-    return { url: state.url, status: state.status, error: state.error, asr: false, h3: false };
+    return { url: state.url, status: state.status, error: state.error, message: state.message, asr: false, h3: false };
   }
 
   async function start() {
@@ -167,13 +283,15 @@ export function apply(ctx, config = {}) {
       const resolved = resolveServiceDir(config.serviceDir);
       const serviceDir = resolved.dir;
       if (resolved.standalone && resolved.sourceDir) {
+        state.message = '正在同步插件后端文件...';
         syncBundledBackend(serviceDir, resolved.sourceDir, readPluginVersion(), logLine);
         if (!config.python && !process.env.JOI_AVATAR_PYTHON && !existsSync(venvPythonPath(serviceDir))) {
           state.status = 'starting';
-          await runBootstrapInstall(serviceDir, logLine);
+          await runBootstrapInstall(serviceDir, logLine, config.python, msg => { state.message = msg; });
           if (disposed) return;
         }
       }
+      state.message = '正在启动本地 Avatar 服务...';
       const port = await freePort();
       const url = `http://127.0.0.1:${port}`;
       state.url = url;
@@ -217,6 +335,7 @@ export function apply(ctx, config = {}) {
           state.status = 'ready';
           state.ready = true;
           state.error = null;
+          state.message = null;
           return;
         }
         await new Promise(resolve => setTimeout(resolve, 250));

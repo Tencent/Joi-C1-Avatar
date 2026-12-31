@@ -58,9 +58,10 @@
       <div class="field">
         <label for="profile" data-i18n="lbl_prof">档位</label>
         <select id="profile">
-          <option value="sr528" selected data-i18n="opt_sr528">sr528 · 540p 轻量超分 (352p → QuickSRNet 1.5×，默认)</option>
+          <option value="recavsr720" data-i18n="opt_recavsr720">recavsr720 · 720p 高清实时 (4090 默认方图 / 5090 全画幅)</option>
+          <option value="sr528" selected data-i18n="opt_sr528">sr528 · 540p 轻量超分 (支持横/竖长图)</option>
+          <option value="h3only448" data-i18n="opt_448">h3only448 · 原生 448×448 方图（无超分 · 4090 / 50系 16 GB）</option>
           <option value="h3only352" data-i18n="opt_352">h3only352 · H3 原生 352p（无超分）</option>
-          <option value="recavsr720" data-i18n="opt_recavsr720">recavsr720 · RTX 5090 720p (完整44L + ReCaVSR-150 INT8+Wavelet-EMA)</option>
         </select>
       </div>
       <div class="field">
@@ -115,9 +116,10 @@ const LIVE_I18N = {
     langBtn: 'EN', back_clip: '返回单次生成', lic_h3: 'H3 模型许可', lic_code: 'Joi 代码许可',
     live_sub: '单卡 GPU · 仅监听 127.0.0.1 · 上传参考图即可开始，prompt / 语音随时中途补充',
     sec1: '1 · 开始（只需要参考图）', lbl_img: '参考图（必填）', lbl_prof: '档位',
-    opt_sr528: 'sr528 · 540p 轻量超分 (352p → QuickSRNet 1.5×，默认)',
+    opt_sr528: 'sr528 · 540p 轻量超分 (支持横/竖长图)',
+    opt_448: 'h3only448 · 原生 448×448 方图（无超分 · 4090 / 50系 16 GB）',
     opt_352: 'h3only352 · H3 原生 352p（无超分）',
-    opt_recavsr720: 'recavsr720 · RTX 5090 720p (完整44L + ReCaVSR-150 INT8+Wavelet-EMA)',
+    opt_recavsr720: 'recavsr720 · 720p 高清实时 (4090 默认方图 / 5090 全画幅)',
     btn_start: '开始', btn_stop: '停止',
     lbl_iaudio: '起始语音（可选）', lbl_iprompt: '起始提示词（可选）', st_idle: '未开始',
     hint1: '不选语音时，默认循环播放 5 秒静音片段。补充音频会覆盖当前循环中指定时间段的声音和口型，超出循环时长的部分会截断。',
@@ -144,9 +146,10 @@ const LIVE_I18N = {
     langBtn: '中文', back_clip: 'Back to Clip Studio', lic_h3: 'H3 Model License', lic_code: 'Joi Code License',
     live_sub: 'Single GPU · Loopback 127.0.0.1 · Upload a portrait to start, update speech or prompt live',
     sec1: '1 · Start (portrait required)', lbl_img: 'Portrait image (required)', lbl_prof: 'Profile',
-    opt_sr528: 'sr528 · 540p lightweight SR (352p → QuickSRNet 1.5×, default)',
+    opt_sr528: 'sr528 · 540p lightweight SR (landscape/portrait)',
+    opt_448: 'h3only448 · Native 448×448 square (no SR · 4090 / 50-series 16 GB)',
     opt_352: 'h3only352 · H3 native 352p (no super-resolution)',
-    opt_recavsr720: 'recavsr720 · RTX 5090 720p (Full-44L + ReCaVSR-150 INT8+Wavelet-EMA)',
+    opt_recavsr720: 'recavsr720 · 720p Real-Time (4090 default square / 5090 all aspects)',
     btn_start: 'Start', btn_stop: 'Stop',
     lbl_iaudio: 'Initial speech (optional)', lbl_iprompt: 'Initial prompt (optional)', st_idle: 'Idle',
     hint1: 'Without speech, loops a 5 s silent clip. Appended audio replaces both voice and lip-sync starting at the specified offset.',
@@ -187,7 +190,7 @@ function applyLiveLang() {
   $('saudio_start').title = lt('title_start');
 }
 if ($('lang')) $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; try { localStorage.setItem('joi_lang', lang); } catch (e) {} applyLiveLang(); };
-const state = { session: null, live: null, starting: false, busy: false, stoppingSid: null };
+const state = { session: null, live: null, starting: false, busy: false, stoppingSid: null, profileInitialized: false };
 
 function setPill(kind, text) {
   const el = $('spill');
@@ -219,6 +222,10 @@ async function readJsonReply(r) {
 async function poll() {
   try {
     const s = await (await fetch(rel('api/status'), {cache:'no-store'})).json();
+    if (!state.profileInitialized && s.defaults && s.defaults.profile && $('profile')) {
+      $('profile').value = s.defaults.profile;
+      state.profileInitialized = true;
+    }
     state.busy = !!s.in_flight;
     const activeSid = s.current && s.current.kind === 'session' ? s.current.session_id : null;
     if (activeSid && activeSid !== state.stoppingSid && !state.session && !state.starting) {

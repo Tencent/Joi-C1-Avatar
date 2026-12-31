@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "rtx50_16g_540p",
+  "aliases": ["5080", "5070ti", "50-16g", "50series-16g"],
+  "title": {
+    "zh": "RTX 50 系 16 GB 实时 540p（5080 / 5070 Ti 默认推荐）",
+    "en": "RTX 50-Series 16 GB Real-Time 540p (5080 / 5070 Ti Default)"
+  },
+  "summary": {
+    "zh": "面向 RTX 5080 / 5070 Ti 等 16 GB Blackwell 显卡：在线转换原生 NVFP4（FWHT-256）+ P0 低显存优化 + QuickSRNet 1.5×，全画幅 540p 实时运行且避免 WDDM 共享内存换页。",
+    "en": "Default for 16 GB Blackwell GPUs (RTX 5080 / 5070 Ti): on-the-fly NVFP4 (FWHT-256) + P0 low-VRAM + QuickSRNet 1.5x for full-aspect 540p without WDDM paging stalls."
+  },
+  "pipeline": {
+    "profile": "sr528",
+    "size": 352,
+    "sr": "quicksr_1.5x",
+    "square_only": false,
+    "schedule": {
+      "skip_s0": [4, 6, 8, 11, 12, 18],
+      "reuse": 32,
+      "clean": 3,
+      "history": 2,
+      "sink": 1
+    }
+  },
+  "runtime": {
+    "h3_quant": "nvfp4",
+    "p0_low_vram": true,
+    "video_codec": "x264",
+    "cuda_pool_gib_hint": "14.5 (Win) / 14.8 (Linux)"
+  },
+  "weight_groups": ["core"],
+  "expected": {
+    "aspects": ["16:9", "9:16", "1:1"],
+    "resolution": "960×528 / 528×960 / 528×528",
+    "fps": "26–29 FPS",
+    "vram": "≤ 14.5 GiB (recommend ≥ 15 GiB free)"
+  },
+  "examples": ["stage_singing_16x9", "shenlubai_wave_9x16", "hanfu_star_eyes"]
+}

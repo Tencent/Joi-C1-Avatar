@@ -6,6 +6,7 @@ encoder. Only safetensors and cache metadata are persisted here.
 from __future__ import annotations
 
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import hashlib
 import importlib.metadata
@@ -119,6 +120,7 @@ class FeatureCache:
         self.index = self.root / "features.sqlite3"
         self.disk_bytes, self.entries = disk_bytes, entries
         self.memory = TensorLRU(ram_bytes, entries)
+        self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="feature-cache-io")
         with closing(self.connect()) as db, db:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("""CREATE TABLE IF NOT EXISTS features(
@@ -138,13 +140,16 @@ class FeatureCache:
 
         path = self.path(key)
         try:
+            # Fast-path for pending async disk write: RAM copy is already authoritative.
+            previous = self.memory.get(key)
+            if previous is not None and previous[0] is None:
+                return previous[2], "ram"
             stamp = _stamp(path)
             with closing(self.connect()) as db, db:
                 row = db.execute("SELECT digest,bytes FROM features WHERE key=?", (key,)).fetchone()
                 if row is None or row[1] != stamp[1]:
                     self.memory.discard(key)
                     return None
-                previous = self.memory.get(key)
                 if previous is not None and previous[0] == stamp and previous[1] == row[0]:
                     result, source = previous[2], "ram"
                 else:
@@ -211,14 +216,28 @@ class FeatureCache:
             if temp is not None:
                 temp.unlink(missing_ok=True)
 
+    def write_async(self, key, values):
+        """Immediately populate bounded RAM LRU and persist to disk asynchronously."""
+        size = sum(v.numel() * v.element_size() for v in values.values())
+        if size > self.disk_bytes or self.entries <= 0:
+            return
+        owned = {name: value.detach().to("cpu", copy=True).contiguous() for name, value in values.items()}
+        self.memory.put(key, size, (None, None, owned))
+        self._writer.submit(self.write, key, owned)
+
+    def flush(self):
+        self._writer.submit(lambda: None).result()
+
 
 def default_cache():
     root = os.getenv("JOI_CONDITION_CACHE", str(Path(__file__).resolve().parents[1] / ".cache" / "conditioning"))
     if root.lower() == "off":
         return None
     try:
+        entries = max(1, int(os.getenv("JOI_CONDITION_ENTRIES", "2048")))
         return FeatureCache(root, disk_bytes=int(float(os.getenv("JOI_CONDITION_DISK_GIB", "12")) * GIB),
-                            ram_bytes=int(float(os.getenv("JOI_CONDITION_RAM_MIB", "512")) * 1024**2))
+                            ram_bytes=int(float(os.getenv("JOI_CONDITION_RAM_MIB", "512")) * 1024**2),
+                            entries=entries)
     except (OSError, ValueError, sqlite3.Error) as error:
         log.warning("Feature cache unavailable: %s", type(error).__name__)
         return None

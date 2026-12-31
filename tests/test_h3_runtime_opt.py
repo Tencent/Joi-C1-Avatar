@@ -39,7 +39,7 @@ class OptConfigTests(unittest.TestCase):
         self.assertIsNone(opt.ws_cuda_pool_gib)
         self.assertFalse(opt.ws_async_mux)
         self.assertFalse(opt.h3_fast_align)
-        self.assertEqual(tuple(PROFILES), ("sr528", "h3only352", "recavsr720"))
+        self.assertEqual(tuple(PROFILES), ("sr528", "h3only352", "h3only448", "recavsr720"))
         for removed in ("sr640", "sr640a", "sr720a", "fast", "full"):
             with self.assertRaises(ValueError):
                 resolve_profile(removed)
@@ -468,6 +468,151 @@ class RTX50Series352P0Tests(unittest.TestCase):
         self.assertTrue(opt_5090d_win.h3_nvfp4)
         self.assertFalse(opt_5090d_win.ws_async_mux)
         self.assertEqual(opt_5090d_win.ws_cuda_pool_gib, 30.0)
+
+    def test_rtx_4090_recavsr720_default_lowvram_w4a8_and_square_crop(self):
+        from PIL import Image
+        from avatar.h3.dataset import DataError, apply_resolution, load_image, square_center_crop_resolution
+        from avatar.h3.model import patchify_video, unpatchify_video
+        from profiles import (
+            default_profile_for_gpu,
+            is_rtx_4090,
+            is_square_only_mode,
+            resolve_profile,
+            resolve_recavsr720_mode,
+            resolve_video_codec,
+            schedule,
+            target_latent_hw,
+        )
+        from run_realtime_loop import _crop_sample_anchor_to_square
+
+        gib = 2**30
+        self.assertTrue(is_rtx_4090("NVIDIA GeForce RTX 4090"))
+        self.assertTrue(is_rtx_4090("NVIDIA GeForce RTX 4090 D"))
+        self.assertFalse(is_rtx_4090("NVIDIA GeForce RTX 5090"))
+        self.assertFalse(is_rtx_4090("NVIDIA GeForce RTX 5090 D"))
+
+        # RTX 4090 defaults to recavsr720 with 5090D schedule, nvenc, and square-only mode
+        self.assertEqual(default_profile_for_gpu("NVIDIA GeForce RTX 4090", env={}), "recavsr720")
+        self.assertEqual(resolve_profile(None, gpu_name="NVIDIA GeForce RTX 4090", env={}), "recavsr720")
+        self.assertEqual(resolve_profile("sr528", gpu_name="NVIDIA GeForce RTX 4090", env={}), "sr528")
+        self.assertEqual(resolve_recavsr720_mode(gpu_name="NVIDIA GeForce RTX 4090", env={}), "5090d")
+        self.assertEqual(resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 4090", env={}), "nvenc")
+        self.assertTrue(is_square_only_mode("recavsr720", gpu_name="NVIDIA GeForce RTX 4090", env={}))
+        self.assertFalse(is_square_only_mode("sr528", gpu_name="NVIDIA GeForce RTX 4090", env={}))
+        self.assertFalse(is_square_only_mode("recavsr720", gpu_name="NVIDIA GeForce RTX 5090", env={}))
+        self.assertFalse(is_square_only_mode("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={}))
+        self.assertFalse(
+            is_square_only_mode("recavsr720", gpu_name="NVIDIA GeForce RTX 4090", env={"JOI_SQUARE_ONLY": "0"})
+        )
+        self.assertEqual(
+            schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 4090", env={}),
+            schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={}),
+        )
+
+        # RTX 4090 recavsr720 auto-enables P0 low-VRAM while strictly keeping W4A8 (never SM120 NVFP4)
+        opt_4090_win = load_h3_runtime_opt(
+            {},
+            profile="recavsr720",
+            gpu_capability=(8, 9),
+            gpu_name="NVIDIA GeForce RTX 4090",
+            gpu_total_bytes=24 * gib,
+            is_windows=True,
+        )
+        self.assertTrue(opt_4090_win.h3_50series_p0)
+        self.assertFalse(opt_4090_win.h3_nvfp4)
+        self.assertTrue(opt_4090_win.offload_nonstream)
+        self.assertTrue(opt_4090_win.h3_lazy_inputs)
+        self.assertTrue(opt_4090_win.h3_steady_graph_only)
+        self.assertTrue(opt_4090_win.h3_unpin_prefix_kv)
+        self.assertTrue(opt_4090_win.ws_video_cpu)
+        self.assertTrue(opt_4090_win.ws_audio_cpu)
+        self.assertEqual(opt_4090_win.ws_cuda_pool_gib, 22.5)
+        self.assertFalse(opt_4090_win.ws_async_mux)
+
+        opt_4090_lin = load_h3_runtime_opt(
+            {},
+            profile="recavsr720",
+            gpu_capability=(8, 9),
+            gpu_name="NVIDIA GeForce RTX 4090",
+            gpu_total_bytes=24 * gib,
+            is_windows=False,
+        )
+        self.assertEqual(opt_4090_lin.ws_cuda_pool_gib, 22.8)
+        self.assertTrue(opt_4090_lin.ws_async_mux)
+
+        r_4090_720 = select_h3_352_route(
+            "recavsr720",
+            capability=(8, 9),
+            gpu_name="NVIDIA GeForce RTX 4090",
+            total_memory_bytes=24 * gib,
+            env={},
+            is_windows=False,
+        )
+        self.assertEqual(r_4090_720["route"], "rtx4090_recavsr720_w4a8")
+        self.assertEqual(r_4090_720["h3_quantization"], "w4a8")
+        self.assertFalse(r_4090_720["h3_nvfp4"])
+        self.assertTrue(r_4090_720["h3_50series_p0"])
+        self.assertTrue(r_4090_720["is_rtx_4090"])
+
+        # Short-edge resize to 352 + center square crop for landscape, portrait, and square images
+        for src_w, src_h in ((1920, 1080), (1080, 1920), (1024, 1024)):
+            choice = square_center_crop_resolution(src_h, src_w, 352)
+            self.assertEqual((choice.height, choice.width), (352, 352))
+            self.assertEqual(min(choice.resize_height, choice.resize_width), 352)
+            img = Image.new("RGB", (src_w, src_h), color=(120, 180, 220))
+            out = apply_resolution([img], choice, resample=Image.Resampling.LANCZOS)[0]
+            self.assertEqual(out.size, (352, 352))
+        with self.assertRaises(DataError):
+            square_center_crop_resolution(0, 512, 352)
+        with self.assertRaises(DataError):
+            square_center_crop_resolution(512, 512, 350)
+
+        # Latent target and cached visual_anchor center-cropping
+        self.assertEqual(target_latent_hw(352, 352, 640, force_square=True), (22, 22))
+        self.assertEqual(target_latent_hw(352, 640, 352, force_square=True), (22, 22))
+        lat = torch.arange(1 * 24 * 1 * 22 * 40, dtype=torch.float32).reshape(1, 24, 1, 22, 40)
+        sample = {
+            "visual_anchor": patchify_video(lat),
+            "ref_blocks": [{"kind": "image", "ref_audio_t": 0, "latent_t": 1, "latent_h": 22, "latent_w": 40}],
+        }
+        _crop_sample_anchor_to_square(sample)
+        self.assertEqual(sample["ref_blocks"][0]["latent_h"], 22)
+        self.assertEqual(sample["ref_blocks"][0]["latent_w"], 22)
+        restored = unpatchify_video(sample["visual_anchor"], 1, 22, 22, channels=24)
+        self.assertTrue(torch.equal(restored, lat[:, :, :, :, 8:30]))
+
+        # Corrupt image raises DataError cleanly
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "bad.png"
+            bad.write_bytes(b"not an image")
+            with self.assertRaises(DataError):
+                load_image(bad)
+
+        # Native 448x448 no-SR square profile for RTX 4090 & RTX 50-series 16 GB
+        self.assertEqual(resolve_profile(realtime="448"), "h3only448")
+        self.assertEqual(
+            schedule("h3only448"),
+            dict(size=448, reuse=32, clean=3, history=2, sink=1, skip_s0=[4, 6, 8, 11, 12, 18]),
+        )
+        self.assertTrue(is_square_only_mode("h3only448", gpu_name="NVIDIA GeForce RTX 4090", env={}))
+        self.assertTrue(is_square_only_mode("h3only448", gpu_name="NVIDIA GeForce RTX 5080", env={}))
+        self.assertEqual(target_latent_hw(448, 1080, 1920), (28, 28))
+        c448 = square_center_crop_resolution(1080, 1920, 448)
+        self.assertEqual((c448.height, c448.width), (448, 448))
+        self.assertEqual(min(c448.resize_height, c448.resize_width), 448)
+        r_5080_448 = select_h3_352_route(
+            "h3only448", capability=(12, 0), gpu_name="NVIDIA GeForce RTX 5080", total_memory_bytes=16 * gib, env={}
+        )
+        self.assertEqual(r_5080_448["route"], "rtx50_le16g_352p_nvfp4")
+        self.assertTrue(r_5080_448["h3_nvfp4"])
+        self.assertTrue(r_5080_448["h3_50series_p0"])
+        r_4090_448 = select_h3_352_route(
+            "h3only448", capability=(8, 9), gpu_name="NVIDIA GeForce RTX 4090", total_memory_bytes=24 * gib, env={}
+        )
+        self.assertEqual(r_4090_448["route"], "standard_w4a8")
+        self.assertFalse(r_4090_448["h3_nvfp4"])
 
     def test_recavsr_wavelet_ema_equivalence_and_reset(self):
         from avatar.h3.live_vae import TAEH3Decoder

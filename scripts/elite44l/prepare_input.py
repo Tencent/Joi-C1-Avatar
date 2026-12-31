@@ -31,6 +31,7 @@ from PIL import Image  # noqa: E402
 
 from avatar.h3.dataset import (
     AUDIO_SAMPLE_RATE,
+    DataError,
     FPS,
     align_frames_up,
     apply_resolution,
@@ -39,6 +40,7 @@ from avatar.h3.dataset import (
     frames_to_tensor,
     load_image,
     reference_resolution,
+    square_center_crop_resolution,
 )
 from avatar.h3.model import patchify_video  # noqa: E402
 from avatar.conditioning_cache import default_cache, file_digest  # noqa: E402
@@ -66,6 +68,7 @@ def build_sample(
     encoder=None,
     feature_cache=None,
     verbose: bool = True,
+    square_crop_size: int | None = None,
 ) -> dict:
     from elite44l.qwen_cpu import QwenStreamEncoder
 
@@ -74,15 +77,35 @@ def build_sample(
     dev = torch.device(device)
     store = feature_cache if feature_cache is not None else default_cache()
 
-    with Image.open(image_path) as original:
-        if original.width * original.height > 32_000_000 or max(original.size) > 3 * min(original.size):
-            raise ValueError("请选择 3200 万像素以内、长短边比例不超过 3:1 的图片")
-    image = load_image(image_path)
-    choice = reference_resolution(image.height, image.width, 768)
+    try:
+        with Image.open(image_path) as original:
+            if (
+                original.width <= 0
+                or original.height <= 0
+                or original.width * original.height > 32_000_000
+                or max(original.size) > 3 * min(original.size)
+            ):
+                raise ValueError("请选择 3200 万像素以内、长短边比例不超过 3:1 的图片")
+        image = load_image(image_path)
+    except (DataError, ValueError):
+        raise
+    except Exception as exc:
+        raise ValueError(f"无法读取参考图 {image_path}: {exc}") from exc
+
+    if square_crop_size is not None:
+        choice = square_center_crop_resolution(image.height, image.width, int(square_crop_size))
+    else:
+        choice = reference_resolution(image.height, image.width, 768)
     frames = apply_resolution([image], choice, resample=Image.Resampling.LANCZOS)
     height, width = frames[0].height, frames[0].width
     if verbose:
-        print(f"参考图 {image.size} -> {width}x{height}", flush=True)
+        if square_crop_size is not None:
+            print(
+                f"参考图 {image.size} -> 短边缩放至 {square_crop_size} 并居中裁剪方图 {width}x{height}",
+                flush=True,
+            )
+        else:
+            print(f"参考图 {image.size} -> {width}x{height}", flush=True)
 
     video_features = VideoConditioner(H3_MODEL_DIR / "vae", dev, store)
     latent = video_features.encode(frames_to_tensor(frames), tiling)
@@ -205,6 +228,12 @@ def main():
     )
     parser.add_argument("--out-dir", type=Path, default=ROOT / "outputs/prepare")
     parser.add_argument("--device", default="cuda")
+    parser.add_argument(
+        "--square-crop-size",
+        type=int,
+        default=None,
+        help="若指定（如 352），则将参考图短边缩放至该尺寸后居中裁剪为方图",
+    )
     args = parser.parse_args()
     segments = [{"start": 0.0, "prompt": args.prompt}]
     for spec in args.segment:
@@ -219,6 +248,7 @@ def main():
             args.duration,
             args.audio_start,
             segments,
+            args.square_crop_size,
         ],
         ensure_ascii=False,
     )
@@ -231,6 +261,7 @@ def main():
         audio_start=args.audio_start,
         segments=segments,
         device=args.device,
+        square_crop_size=args.square_crop_size,
     )
     torch.save(sample, args.out_dir / name)
     print("写入", args.out_dir / name)
@@ -243,10 +274,13 @@ if __name__ == "__main__":
         main()
 
 
-def reference_frames(image_path: Path):
+def reference_frames(image_path: Path, *, square_crop_size: int | None = None):
     """Return the reference image resized the way build_sample and the prompt encoder expect."""
     image = load_image(image_path)
-    choice = reference_resolution(image.height, image.width, 768)
+    if square_crop_size is not None:
+        choice = square_center_crop_resolution(image.height, image.width, int(square_crop_size))
+    else:
+        choice = reference_resolution(image.height, image.width, 768)
     return apply_resolution([image], choice, resample=Image.Resampling.LANCZOS)
 
 

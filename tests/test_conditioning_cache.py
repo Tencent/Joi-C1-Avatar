@@ -46,6 +46,78 @@ class CacheTests(unittest.TestCase):
         self.assertNotEqual(tensor_digest(source), tensor_digest(source.view(2, 12)))
         self.assertNotEqual(tensor_digest(source), tensor_digest(source.double()))
 
+    def test_async_write_and_on_demand_disk_reload(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "features"
+            store = FeatureCache(root, disk_bytes=8 * 1024**2, ram_bytes=8 * 1024, entries=16)
+            k1 = key_for("h3-prefix", "a")
+            k2 = key_for("h3-prefix", "b")
+            t1 = {"kv0": torch.randint(0, 255, (64, 64), dtype=torch.uint8)}  # 4 KiB
+            t2 = {"kv0": torch.randint(0, 255, (64, 96), dtype=torch.uint8)}  # 6 KiB -> evicts k1 from 8 KiB RAM!
+            store.write_async(k1, t1)
+            self.assertEqual(store.read(k1)[1], "ram")
+            store.write_async(k2, t2)
+            store.flush()
+            # k1 was evicted from bounded RAM LRU -> must reload transparently from disk!
+            got1, src1 = store.read(k1)
+            self.assertEqual(src1, "disk")
+            self.assertTrue(torch.equal(got1["kv0"], t1["kv0"]))
+
+    def test_qwen_cpu_int4_plan_and_linear_roundtrip(self):
+        from avatar.h3.prompt_cpu import (
+            int4_cpu_available,
+            int4_linear,
+            load_int4_layer,
+            pack_layer_to_int4,
+            pack_linear_int4,
+            resolve_qwen_cpu_plan,
+            save_int4_layer,
+        )
+
+        gib = 1024**3
+        if int4_cpu_available():
+            plan32 = resolve_qwen_cpu_plan({"JOI_QWEN_CPU_QUANT": "int4"}, memory_bytes=(32 * gib, 22 * gib))
+            self.assertEqual(plan32["quant"], "int4")
+            self.assertTrue(plan32["resident"])
+            self.assertEqual(plan32["dtype"], "bf16")
+            self.assertEqual(plan32["int4_group_size"], 128)
+
+            torch.manual_seed(0)
+            x = torch.randn(1, 5, 128, dtype=torch.bfloat16)
+            w = torch.randn(64, 128, dtype=torch.bfloat16) * 0.05
+            w4 = pack_linear_int4(w, group_size=64)
+            out = int4_linear(x, w4)
+            ref = torch.nn.functional.linear(x, w)
+            cos = torch.nn.functional.cosine_similarity(ref.float().flatten(), out.float().flatten(), dim=0).item()
+            self.assertGreater(cos, 0.99)
+
+            # Verify per-layer int4 safetensors disk cache roundtrip
+            class _BigTinyLayer(nn.Module):
+                def __init__(self):
+                    super().__init__()
+                    self.input_layernorm = nn.LayerNorm(128)
+                    self.post_attention_layernorm = nn.LayerNorm(128)
+                    self.self_attn = nn.Module()
+                    self.self_attn.q_proj = nn.Linear(128, 128, bias=False, dtype=torch.bfloat16)
+                    self.self_attn.k_proj = nn.Linear(128, 64, bias=False, dtype=torch.bfloat16)
+                    self.self_attn.v_proj = nn.Linear(128, 64, bias=False, dtype=torch.bfloat16)
+                    self.self_attn.o_proj = nn.Linear(128, 128, bias=False, dtype=torch.bfloat16)
+                    self.self_attn.q_norm = nn.LayerNorm(32)
+                    self.self_attn.k_norm = nn.LayerNorm(32)
+                    self.mlp = nn.Module()
+                    self.mlp.gate_proj = nn.Linear(128, 256, bias=False, dtype=torch.bfloat16)
+                    self.mlp.up_proj = nn.Linear(128, 256, bias=False, dtype=torch.bfloat16)
+                    self.mlp.down_proj = nn.Linear(256, 128, bias=False, dtype=torch.bfloat16)
+
+            blk = _BigTinyLayer().eval()
+            lw4 = pack_layer_to_int4(blk, group_size=64)
+            with tempfile.TemporaryDirectory() as folder:
+                p = Path(folder) / "layer_00.safetensors"
+                save_int4_layer(p, lw4, {"input_layernorm.weight": blk.input_layernorm.weight})
+                reloaded, norms = load_int4_layer(p, 64)
+                self.assertTrue(torch.equal(reloaded.qkv.packed, lw4.qkv.packed))
+                self.assertIn("input_layernorm.weight", norms)
+
 
 class TinyLayer(nn.Module):
     def __init__(self):

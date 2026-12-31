@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "rtx4090_720p_square",
+  "aliases": ["4090", "4090-default", "4090-720p", "720p-square"],
+  "title": {
+    "zh": "RTX 4090 高清方图 720p（默认推荐）",
+    "en": "RTX 4090 HD Square 720p (Default)"
+  },
+  "summary": {
+    "zh": "RTX 4090 / 4090 D（24 GB）默认方案：采用 5090 D 实时调度 + W4A8 H3 + P0 低显存优化 + ReCaVSR-5B 720p 超分，自动居中裁剪输出 720×720 方图。",
+    "en": "Default preset for RTX 4090 / 4090 D (24 GB): 5090 D real-time schedule + W4A8 H3 + P0 low-VRAM + ReCaVSR-5B 720p SR, center-cropped to 720x720 square."
+  },
+  "pipeline": {
+    "profile": "recavsr720",
+    "recavsr720_mode": "5090d",
+    "size": 352,
+    "sr": "recavsr_720p",
+    "square_only": true,
+    "schedule": {
+      "skip_s0": [4, 6, 8, 11, 12, 18],
+      "reuse": 32,
+      "clean": 2,
+      "history": 2,
+      "sink": 1
+    }
+  },
+  "runtime": {
+    "h3_quant": "w4a8",
+    "p0_low_vram": true,
+    "video_codec": "nvenc",
+    "recavsr_quant": "int8_convrot",
+    "recavsr_color_fix": "wavelet_ema",
+    "cuda_pool_gib_hint": "22.5 (Win) / 22.8 (Linux)"
+  },
+  "weight_groups": ["core", "recavsr720"],
+  "expected": {
+    "aspects": ["1:1"],
+    "resolution": "720×720",
+    "fps": "24–27 FPS",
+    "vram": "≤ 22.5 GiB (recommend ≥ 20 GiB free)"
+  },
+  "examples": ["hanfu_star_eyes", "catgirl_devil", "puppy_hearts_wink"]
+}

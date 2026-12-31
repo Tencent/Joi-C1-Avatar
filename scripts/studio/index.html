@@ -14,6 +14,7 @@
 <div class="switch"><button id="demo" aria-pressed="true" data-i18n="tab_demo">缓存样例</button><button id="upload" aria-pressed="false" data-i18n="tab_upload">上传素材</button></div>
 <div id="preset"><h2 data-i18n="choose_case">选择样例</h2><div id="cases"></div><p class="note" data-i18n="demo_note">样例缓存单独提供，无需安装 Qwen。使用 Turbo 权重时，请选择“上传素材”。</p></div>
 <div hidden id="custom">
+<div hidden id="exampleBar"><label data-i18n="lbl_examples">内置测试样例</label><div id="exampleChips"></div></div>
 <label for="image" data-i18n="lbl_image">人物参考图</label>
 <label class="file" for="image"><span id="filename">选择 JPG、PNG 或 WebP</span><strong data-i18n="browse">浏览</strong><input type="file" id="image" accept="image/png,image/jpeg,image/webp"></label>
 <label for="audio"><span data-i18n="lbl_audio">语音</span> <small data-i18n="optional">可选</small></label>
@@ -25,7 +26,7 @@
 <p class="note" data-i18n="upload_note">只使用你有权使用的素材。原文件、条件缓存和结果保存在本机 outputs 目录。</p></div>
 <hr>
 <label for="profile" data-i18n="lbl_profile">推理模式</label>
-<select id="profile"><option value="sr528" selected data-i18n="opt_sr528">极致加速 · 540p 轻量超分 (352p → QuickSRNet 1.5×，默认)</option><option value="h3only352" data-i18n="opt_352">原生直出 · H3 352p（无超分）</option><option value="recavsr720" data-i18n="opt_recavsr720">RTX 5090 720p · 完整44L + ReCaVSR-150 (INT8+Wavelet-EMA)</option></select>
+<select id="profile"><option value="recavsr720" data-i18n="opt_recavsr720">720p 高清实时 · ReCaVSR-5B (4090 默认方图 / 5090 全画幅)</option><option value="sr528" selected data-i18n="opt_sr528">540p 轻量超分 · 支持横/竖长图 (352p → QuickSRNet 1.5×)</option><option value="h3only448" data-i18n="opt_448">原生方图 · H3 448×448（无超分 · 4090 / 50系 16 GB）</option><option value="h3only352" data-i18n="opt_352">原生直出 · H3 352p（无超分）</option></select>
 <p id="profileHint" class="note"></p>
 <button id="generate" class="primary" disabled><span data-i18n="btn_generate">生成视频</span> <span>→</span></button>
 </section>

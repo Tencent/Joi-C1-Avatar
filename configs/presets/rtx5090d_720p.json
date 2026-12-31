@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "rtx5090d_720p",
+  "aliases": ["5090d", "5090d-720p"],
+  "title": {
+    "zh": "RTX 5090 D 全画幅实时 720p（默认推荐）",
+    "en": "RTX 5090 D Full-Aspect Real-Time 720p (Default)"
+  },
+  "summary": {
+    "zh": "面向 RTX 5090 D（32 GB，2375 AI TOPS）实测验证的实时 720p 方案：NVFP4 H3 + 5090d 调度（skip_s0 / reuse=32 / clean=2 / h2s1）+ ReCaVSR-5B INT8-ConvRot + Wavelet-EMA + NVENC，稳态 27.1 FPS。",
+    "en": "Verified real-time 720p preset for RTX 5090 D (32 GB, 2375 AI TOPS): NVFP4 H3 + 5090d schedule (skip_s0 / reuse=32 / clean=2 / h2s1) + ReCaVSR-5B INT8-ConvRot + Wavelet-EMA + NVENC (~27.1 FPS steady)."
+  },
+  "pipeline": {
+    "profile": "recavsr720",
+    "recavsr720_mode": "5090d",
+    "size": 352,
+    "sr": "recavsr_720p",
+    "square_only": false,
+    "schedule": {
+      "skip_s0": [4, 6, 8, 11, 12, 18],
+      "reuse": 32,
+      "clean": 2,
+      "history": 2,
+      "sink": 1
+    }
+  },
+  "runtime": {
+    "h3_quant": "nvfp4",
+    "p0_low_vram": true,
+    "video_codec": "nvenc",
+    "recavsr_quant": "int8_convrot",
+    "recavsr_color_fix": "wavelet_ema",
+    "cuda_pool_gib_hint": "30.0"
+  },
+  "weight_groups": ["core", "recavsr720"],
+  "expected": {
+    "aspects": ["16:9", "9:16", "1:1"],
+    "resolution": "1280×720 / 720×1280 / 720×720",
+    "fps": "27.1 FPS steady (640.2 ms median chunk)",
+    "vram": "23.1 GiB alloc / 25.7 GiB board (recommend ≥ 27 GiB free)"
+  },
+  "examples": ["hanfu_star_eyes", "stage_singing_16x9", "shenlubai_wave_9x16"]
+}

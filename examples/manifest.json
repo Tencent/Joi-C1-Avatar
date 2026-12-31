@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "examples": {
+    "hanfu_star_eyes": {
+      "id": "hanfu_star_eyes",
+      "title": {
+        "zh": "3D 汉服 · 星星眼捧脸",
+        "en": "3D Hanfu · Star Eyes & Cheeks"
+      },
+      "aspect": "1:1",
+      "image": "images/hanfu_star_eyes.jpg",
+      "audio": "audio/silence_5s.wav",
+      "duration_s": 5.0,
+      "prompt": {
+        "zh": "她看到喜欢的东西，眼睛变成闪亮的星星，双手捧在脸颊两边，兴奋地惊叹。",
+        "en": "Seeing something she loves, her eyes turn into bright sparkling stars as she cups both cheeks and exclaims in excitement."
+      },
+      "tags": ["1:1", "3d", "vfx", "silent"]
+    },
+    "catgirl_devil": {
+      "id": "catgirl_devil",
+      "title": {
+        "zh": "2D 猫耳少女 · 小恶魔角与蝙蝠翼",
+        "en": "2D Catgirl · Imp Horns & Bat Wings"
+      },
+      "aspect": "1:1",
+      "image": "images/catgirl_devil.jpg",
+      "audio": "audio/silence_5s.wav",
+      "duration_s": 5.0,
+      "prompt": {
+        "zh": "她调皮地露出小恶魔一样的坏笑，头顶冒出红色小恶魔角，身后展开一对小蝙蝠翅膀，眨了眨眼。",
+        "en": "She flashes a mischievous little grin as tiny red devil horns sprout on her head and a pair of small bat wings spreads behind her, finishing with a wink."
+      },
+      "tags": ["1:1", "2d", "vfx", "silent"]
+    },
+    "puppy_hearts_wink": {
+      "id": "puppy_hearts_wink",
+      "title": {
+        "zh": "3D 萌宠 · 眨眼挥爪与粉色爱心",
+        "en": "3D Puppy · Wink, Paw Wave & Hearts"
+      },
+      "aspect": "1:1",
+      "image": "images/puppy_hearts_wink.jpg",
+      "audio": "audio/silence_5s.wav",
+      "duration_s": 5.0,
+      "prompt": {
+        "zh": "可爱的卡通金毛小狗开心地眨了眨一只大眼睛，歪着头吐着粉色小舌头笑起来，抬起前爪对着镜头招了招手，周围飘起粉红色的小爱心和金色闪光点。",
+        "en": "The cute cartoon golden retriever puppy winks happily, tilts its head with its pink tongue out, waves a front paw toward the camera, and tiny pink hearts and golden sparkles float around."
+      },
+      "tags": ["1:1", "3d", "pet", "silent"]
+    },
+    "stage_singing_16x9": {
+      "id": "stage_singing_16x9",
+      "title": {
+        "zh": "写实横屏 · 舞台演唱口型",
+        "en": "Photoreal 16:9 · Live Stage Singing"
+      },
+      "aspect": "16:9",
+      "image": "images/stage_singing_16x9.jpg",
+      "audio": "audio/stage_singing_5s.wav",
+      "duration_s": 5.0,
+      "prompt": {
+        "zh": "她在舞台灯光下深情地对着麦克风唱歌，随着节拍自然晃动身体和头部，眼神充满感染力。",
+        "en": "She sings expressively into the microphone under warm stage lighting, swaying gently to the beat with natural head movement and emotive eyes."
+      },
+      "tags": ["16:9", "photoreal", "singing", "audio"]
+    },
+    "shenlubai_wave_9x16": {
+      "id": "shenlubai_wave_9x16",
+      "title": {
+        "zh": "建模竖屏 · 挥手演唱互动",
+        "en": "Stylized 9:16 · Wave & Singing"
+      },
+      "aspect": "9:16",
+      "image": "images/shenlubai_wave_9x16.jpg",
+      "audio": "audio/shenlubai_wave_5s.wav",
+      "duration_s": 5.0,
+      "prompt": {
+        "zh": "她开心地对着镜头挥手并跟着音乐自然演唱，微笑着轻轻歪头，眼神灵动自然。",
+        "en": "She waves warmly at the camera while singing naturally with the music, tilting her head with a bright smile and lively gaze."
+      },
+      "tags": ["9:16", "3d", "singing", "audio"]
+    }
+  }
+}

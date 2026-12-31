@@ -10,9 +10,12 @@ Set `JOI_MODEL_ROOT` as shown in the README. For the default path, set it to `..
 
 ```bash
 python run.py assets prepare --scope upload --upstream-only
+# Auto-selects the default profile for your GPU (RTX 4090 -> recavsr720 square 720p; non-4090 -> sr528):
 python run.py assets prepare --scope upload
-# Optional RTX 5090 (32 GB) real-time 720p profile (also fetches weights/recavsr_720p/ from HF):
+# Explicit 720p profile (RTX 4090 default square 720p, and RTX 5090 / 5090 D full-aspect 720p):
 python run.py assets prepare --scope upload --profile recavsr720
+# Explicit 540p profile (recommended on RTX 4090 when 16:9 / 9:16 rectangular output is required):
+python run.py assets prepare --scope upload --profile sr528
 ```
 
 For a cached demo, use `python run.py assets prepare --scope demo --case 04` with a separately obtained sample. Use `verify` in place of `prepare` to check local files without downloading.
@@ -69,17 +72,36 @@ The 44-layer schedule requires this checkpoint. The Joi repository contains no d
 
 原版 H3 主干与当前的 44 层调度不兼容。Joi 权重仓库不含预编码样例，演示 04 需要另行取得 `cache/validation/sample-00000004.pt`。只有使用兼容镜像时才需同时设置 `JOI_HF_REPO` 和 40 位提交号 `JOI_HF_REVISION`，这两个变量仅影响 Joi 文件。
 
-### Single-weight 352p compatibility (RTX 4090 & RTX 50-series ≤ 16 GB) · 单权重 352p 兼容说明（RTX 4090 与 50 系 16 GB 显卡）
+## Per-GPU Configuration & Profiles · 各显卡默认配置与档位说明
 
-Both **RTX 4090 (24 GB)** and **RTX 50-series GPUs with ≤ 16 GB VRAM** (for example RTX 5080 16 GB / RTX 5070 Ti 16 GB) run **540p default (`sr528`, 352p + QuickSRNet 1.5×) and optional native 352p (`h3only352`)** inference from the **same single `weights/turbo/avatar.pt` (9.73 GiB)** file—no separate NVFP4 checkpoint is needed:
+All consumer GPUs share the **same single `weights/turbo/avatar.pt` (9.73 GiB)** backbone and Joi's H3-fine-tuned **`weights/taeh3.safetensors`**. The runtime detects your GPU automatically and selects the matching quantization, schedule, VRAM optimizations, video codec, and aspect policy:
 
-- **RTX 4090 (SM89, 24 GB)** (and > 16 GB GPUs by default): runs `avatar.pt` directly via **W4A8 ConvRot** with no weight conversion.
-- **RTX 50-series (SM120) with VRAM ≤ 16 GB** on `h3only352` / `sr528`: automatically detects the GPU architecture and VRAM at startup, unpacks `avatar.pt` in its Sylvester Hadamard-256 basis, and converts it on-the-fly into Blackwell native **NVFP4 (`FWHT-256`)** via the pinned `comfy-kitchen==0.2.43` cuBLASLt kernels alongside P0 low-VRAM caps (`JOI_H3_352_50SERIES_NVFP4=auto`; set `0` to revert to W4A8).
+所有消费级显卡共用同一份 **`weights/turbo/avatar.pt`（9.73 GiB）** 主干权重与 Joi 微调版 **`weights/taeh3.safetensors`**。运行时会自动检测当前显卡并匹配对应的量化路线、推理调度、显存优化、编码器与画幅策略：
 
-**RTX 4090（24 GB）** 与 **RTX 50 系显存 ≤ 16 GB 显卡**（如 RTX 5080 16 GB、RTX 5070 Ti 16 GB）均基于 352p 主干推理（含默认 540p `sr528` 超分档及可选 `h3only352` 原生档），共用同一份 **`weights/turbo/avatar.pt`（9.73 GiB）** 权重，无需额外下载第二份 NVFP4 权重：
+| GPU | Default Profile | Output & Aspect Policy | H3 Stage (`avatar.pt`) | SR Stage | Low-VRAM & Codec Defaults |
+| --- | --- | --- | --- | --- | --- |
+| **RTX 4090 / 4090 D** (24 GB, SM89) | **`recavsr720`** (default square 720p); optional `sr528` / `h3only448` | **Default square `720×720`** (`square_only=true`): any portrait is short-edge resized to `352` and center-cropped to `352×352` → `720×720`. **Need 16:9 / 9:16 rectangular (长图)?** Pass `--profile sr528` (`960×528` / `528×960`, ~29 FPS). **Need lightweight native square with no SR?** Pass `--profile h3only448` (`--realtime 448`, native **`448×448`** without super-resolution). | **W4A8 ConvRot** + `5090d` schedule (`skip_s0=[4,6,8,11,12,18]`, `reuse=32`, `clean=2`, `h2/s1`) + FP8 KV (`kv_varlen`) | **ReCaVSR-5B EMA-150** (`int8_convrot` + `wavelet_ema α=0.25`, streaming CPU→GPU per-linear quant); or none under `h3only448` | **P0 low-VRAM auto-on** (`pool_gib=22.5` Win / `22.8` Linux, `offload_nonstream`, `lazy_inputs`, `steady_graph_only`, `unpin_prefix_kv`, `ws_video_cpu`, `ws_audio_cpu`, TAEH3 `microbatch`), auto `h264_nvenc` (fallback `libx264`). Recommend ≥ 20 GiB free VRAM for `recavsr720`. |
+| **RTX 5090** (32 GB, SM120) | `recavsr720` (pass `--profile recavsr720` / `--realtime 720`) | Full aspects: `1280×720` / `720×1280` / `720×720` (~25–27 FPS steady) | On-the-fly Blackwell **NVFP4 (`FWHT-256`)** + **`full`** schedule (Full-44L: `0` skip, `0` reuse, `clean=1`, `h4/s2`) | **ReCaVSR-5B EMA-150** (`int8_convrot` + `wavelet_ema α=0.25`) | P0 low-VRAM auto-on (`pool_gib=30.0`), `libx264` (`JOI_WS_ASYNC_MUX=1` Linux / `0` Windows). Recommend ≥ 27 GiB free VRAM. |
+| **RTX 5090 D** (32 GB, SM120, 2375 AI TOPS) | `recavsr720` (pass `--profile recavsr720` / `--realtime 720`) | Full aspects: `1280×720` / `720×1280` / `720×720` (**27.12 FPS steady post-warmup / 25.40 FPS incl. first chunk**, median chunk **640.2 ms**, peak 23.1 GiB alloc / 25.7 GiB board) | On-the-fly Blackwell **NVFP4 (`FWHT-256`)** + auto **`5090d`** schedule (`skip_s0=[4,6,8,11,12,18]`, `reuse=32`, `clean=2`, `h2/s1`) | **ReCaVSR-5B EMA-150** (`int8_convrot` + `wavelet_ema α=0.25`) | P0 low-VRAM auto-on (`pool_gib=30.0`), auto **`h264_nvenc`** (`preset=p1, tune=ll, rc=constqp, bf=0`, fallback `libx264`), `JOI_WS_ASYNC_MUX=0` on Windows / `1` on Linux. Recommend ≥ 27 GiB free VRAM. |
+| **RTX 50-series ≤ 16 GB** (RTX 5080 / 5070 Ti 16 GB, SM120) | **`sr528`**; optional **`h3only448`** / `h3only352` | Full aspects `960×528` / `528×960` / `528×528` (`sr528`), **native `448×448` square without SR** (`--profile h3only448` / `--realtime 448`, short-edge 448 center-crop), or native `352p` (`h3only352`) | On-the-fly Blackwell **NVFP4 (`FWHT-256`)** + fast schedule (`skip_s0`, `reuse=32`, `clean=3`, `h2/s1`) | **QuickSRNet_Small 1.5×** (`sr528`), or **None** (`h3only448` / `h3only352`) | P0 low-VRAM auto-on (`pool_gib=14.5` Win / `14.8` Linux). Recommend ≥ 15 GiB free VRAM. |
 
-- **RTX 4090（SM89，24 GB）** 及显存 > 16 GB 显卡默认直接走 **W4A8 ConvRot**，原配置完全不变；
-- **RTX 50 系（SM120）且显存 ≤ 16 GB 显卡**在运行 `h3only352` / `sr528` 时，会自动检测当前显卡架构与显存规格，在加载期将这份 `avatar.pt` 于原 Sylvester Hadamard-256 基内实时转换为 Blackwell 原生 **NVFP4（`FWHT-256`）** 权重并配合 P0 低显存调度运行（依赖已锁定的 `comfy-kitchen==0.2.43` cuBLASLt 内核，可通过 `JOI_H3_352_50SERIES_NVFP4=0` 切回 W4A8）。
+**Key environment variable overrides · 常用环境变量覆盖：**
+
+- `JOI_RECAVSR720_MODE=auto|full|balanced|5090d`: `auto` selects `5090d` (`skip_s0=[4,6,8,11,12,18]`, `reuse=32`, `clean=2`, `h2/s1`, avoiding `clean=3` hand blur) on **RTX 4090 / 4090 D** and **RTX 5090 D**, and `full` (Full-44L) on full **RTX 5090**.
+- `JOI_SQUARE_ONLY=auto|1|0`: `auto` enables square-only center-crop on **`h3only448`** (`short_edge=448 → 448×448`, no SR, for RTX 4090 and RTX 50-series ≤ 16 GB) and on **RTX 4090** under `recavsr720` (`short_edge=352 → 352×352 → 720×720`), while keeping original aspect ratios on RTX 5090 / 5090 D and on `sr528` / `h3only352`. On RTX 4090, if rectangular (`16:9` / `9:16`) output is desired, use `--profile sr528` rather than disabling square-only under `recavsr720`.
+- `JOI_RECAVSR_QUANT=auto`: resolves to **`int8_convrot`** (W8A8 INT8-ConvRot-256 across all 30 Wan2.2-5B blocks, ~51.6 dB vs BF16, lowest 8-frame block-boundary jitter `1.162`). Do **not** switch SR to `mixed` or `nvfp4` (tested neutral/negative FPS with `-7` to `-9.9 dB` PSNR and severe temporal shimmer).
+- `JOI_RECAVSR_COLOR_FIX=wavelet_ema` (`JOI_RECAVSR_WAVELET_EMA_ALPHA=0.25`): 0 ms causal 5-level à trous B3-spline wavelet low-frequency EMA.
+- `JOI_RECAVSR_COMPILE_BLOCKS=1` / `JOI_RECAVSR_COMPILE_DECODER=1`: CUDA Graph compiled blocks + compiled FlashDecoder-S (set `JOI_RECAVSR_COMPILE_DECODER=0` to halve Windows cold compile time ~119 s vs ~208 s at ~3% SR cost). Keep `TRITON_CACHE_DIR` and `TORCHINDUCTOR_CACHE_DIR` on fast local NVMe SSD.
+- `JOI_VIDEO_CODEC=auto|nvenc|x264`: `auto` selects `h264_nvenc` (with automatic `libx264` fallback) for `recavsr720` on **RTX 4090** and **RTX 5090 D**, and `libx264` elsewhere. Keep `JOI_DUAL_STREAM=0` and `JOI_WS_ASYNC_MUX=0` on Windows (tested negative due to GPU contention / Python GIL).
+- `JOI_H3_352_50SERIES_P0=auto|1|0` & `JOI_H3_352_50SERIES_NVFP4=auto|1|0`: P0 low-VRAM auto-enables on RTX 50-series (all 352p profiles) and on RTX 4090 / ≤ 24 GB GPUs under `recavsr720`; NVFP4 auto-enables strictly on Blackwell SM120 (RTX 4090 SM89 always stays on W4A8 ConvRot).
+- **Windows CUDA 13 `cublasLt64_13.dll`**: `bootstrap.py install` automatically installs `nvidia-cublas==13.11.0.59` (`--no-deps`) and writes `.venv/Lib/site-packages/joi_cublaslt_path.pth` for `comfy-kitchen` NVFP4 on RTX 50-series.
+
+### Single-weight 352p compatibility (RTX 4090 & RTX 50-series) · 单权重 352p 兼容说明
+
+All supported consumer GPUs (**RTX 4090 24 GB**, **RTX 50-series ≤ 16 GB**, and **RTX 5090 / 5090 D 32 GB**) run from the **same single `weights/turbo/avatar.pt` (9.73 GiB)** file—no separate NVFP4 checkpoint is needed:
+
+- **RTX 4090 / 4090 D (SM89, 24 GB)**: runs `avatar.pt` directly via **W4A8 ConvRot** with no weight conversion; defaults to `recavsr720` square 720×720 (with P0 low-VRAM optimizations + `5090d` schedule), and supports `--profile sr528` (540p) for rectangular (`16:9` / `9:16`) portraits.
+- **RTX 50-series (SM120)** on `recavsr720` (32 GB) or on `sr528` / `h3only352` (≤ 16 GB): automatically unpacks `avatar.pt` in its Sylvester Hadamard-256 basis at load time and converts it on-the-fly into Blackwell native **NVFP4 (`FWHT-256`)** via `comfy-kitchen==0.2.43` alongside P0 low-VRAM scheduling (`JOI_H3_352_50SERIES_NVFP4=auto`; set `0` to revert to W4A8).
 
 ### TAEH3 (Joi H3-fine-tuned) · 微调版轻量视频解码
 
@@ -87,24 +109,28 @@ The original upstream `madebyollin/taehv` `taeh3.safetensors` (SHA-256 `4fd022bf
 
 原版上游 `madebyollin/taehv` 的 `taeh3.safetensors`（SHA-256 `4fd022bf...`）在解码 MiniMax H3 视频 latent 时存在明显的牙齿偏青蓝与面部噪点/振铃问题。Joi 基于该 MIT 开源权重在 H3 latent 上做了定向微调（结构、文件大小 `22,709,752 B` 及解码耗时完全不变，新 SHA-256 `69a18eaa7bc31d8e5178ddae3e068cf4be7d80d52d7400dba65104c3d1435ac4`），修复了牙齿偏蓝问题并显著提升了重建画质与时序稳定性。微调版现已托管在 `tencent/Joi-C1-Avatar` 中，执行 `prepare` 会自动下载；若本地仍留有旧版上游 `weights/taeh3.safetensors`，`prepare` 也会自动识别并覆盖升级。
 
-### ReCaVSR-5B 720p (`weights/recavsr_720p/`, optional RTX 5090 / 5090 D `--profile recavsr720`) · RTX 5090 / 5090 D 720p 超分权重（Apache-2.0）
+### ReCaVSR-5B 720p (`weights/recavsr_720p/`, default on RTX 4090 square & optional on RTX 5090 / 5090 D `--profile recavsr720`) · 720p 超分权重（Apache-2.0）
 
-For single-GPU **RTX 5090 / 5090 D (32 GB, SM120)** real-time 720p (`--profile recavsr720`), Joi hosts its fine-tuned ReCaVSR-5B EMA-150 super-resolution weights (`weights/recavsr_720p/{transformer,flashdecoder,prompt}.safetensors` and JSON configs, derived from Apache-2.0 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) and [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B), released under **Apache License 2.0**) directly in [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar). Running `python run.py assets prepare --scope upload --profile recavsr720` fetches and SHA-256-verifies all 6 files automatically (if a large download drops mid-transfer, remove any stale `.lock` file while keeping `.incomplete`, then re-run `prepare` to resume). On **RTX 5090 D**, `recavsr720` automatically selects the verified real-time `5090d` H3 schedule (`reuse=32, clean=2, h2/s1`; override via `JOI_RECAVSR720_MODE=auto|full|balanced|5090d`). On Windows, `bootstrap.py install` also installs `nvidia-cublas==13.11.0.59` (`cublasLt64_13.dll`) so `comfy-kitchen` NVFP4 activates automatically. For manual download or staging onto a fast local SSD, run the command below in `JOI_MODEL_ROOT` (optionally point `JOI_RECAVSR_DIR` to a custom local directory):
+For **RTX 4090 / 4090 D (24 GB, default square 720×720)** and **RTX 5090 / 5090 D (32 GB, full-aspect 720p)** (`--profile recavsr720`), Joi hosts its fine-tuned ReCaVSR-5B EMA-150 super-resolution weights (`weights/recavsr_720p/{transformer,flashdecoder,prompt}.safetensors` and JSON configs, derived from Apache-2.0 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) and [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B), released under **Apache License 2.0**) directly in [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar). Running `python run.py assets prepare --scope upload --profile recavsr720` (or plain `python run.py assets prepare --scope upload` on RTX 4090) fetches and SHA-256-verifies all 6 files automatically (if a large download drops mid-transfer, remove any stale `.lock` file while keeping `.incomplete`, then re-run `prepare` to resume). For manual download or staging onto a fast local SSD, run the command below in `JOI_MODEL_ROOT` (optionally point `JOI_RECAVSR_DIR` to a custom local directory):
 
-面向单卡 **RTX 5090 / 5090 D（32 GB，SM120）** 实时 720p 档位（`--profile recavsr720`），Joi 将基于 Apache-2.0 上游 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) 与 [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) 微调的 ReCaVSR-5B EMA-150 超分权重（`weights/recavsr_720p/`，按 **Apache License 2.0** 发布）托管在 Hugging Face [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) 仓库中。执行 `python run.py assets prepare --scope upload --profile recavsr720` 会自动拉取并按 SHA-256 校验全部 6 个文件（若大文件下载中途断流，删除残留 `.lock` 文件并保留 `.incomplete` 后重跑 `prepare` 即可断点续传）。在 **RTX 5090 D** 上运行时，`recavsr720` 会自动切至实测可实时的 `5090d` 调度（`reuse=32, clean=2, h2/s1`，可通过 `JOI_RECAVSR720_MODE=auto|full|balanced|5090d` 手动切换）；Windows 上由 `bootstrap.py install` 自动配置 `nvidia-cublas==13.11.0.59`（`cublasLt64_13.dll`）以启用 `comfy-kitchen` NVFP4。如需手动下载或放到本机高速 SSD（可通过环境变量 `JOI_RECAVSR_DIR` 覆盖路径），请在模型根目录执行：
+面向 **RTX 4090 / 4090 D（24 GB，默认方图 720×720）** 及 **RTX 5090 / 5090 D（32 GB，全画幅 720p）** 档位（`--profile recavsr720`），Joi 将基于 Apache-2.0 上游 [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) 与 [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) 微调的 ReCaVSR-5B EMA-150 超分权重（`weights/recavsr_720p/`，按 **Apache License 2.0** 发布）托管在 Hugging Face [tencent/Joi-C1-Avatar](https://huggingface.co/tencent/Joi-C1-Avatar) 仓库中。执行 `python run.py assets prepare --scope upload --profile recavsr720`（在 RTX 4090 上直接执行 `python run.py assets prepare --scope upload` 即可）会自动拉取并按 SHA-256 校验全部 6 个文件（若大文件下载中途断流，删除残留 `.lock` 文件并保留 `.incomplete` 后重跑 `prepare` 即可断点续传）。如需手动下载或放到本机高速 SSD（可通过环境变量 `JOI_RECAVSR_DIR` 覆盖路径），请在模型根目录执行：
 
 ```bash
 hf download tencent/Joi-C1-Avatar --include "weights/recavsr_720p/*" --local-dir .
 ```
 
-Usage after preparation (`--profile recavsr720` or `--realtime 720`; see [`docs/rtx5090d.md`](rtx5090d.md) and [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md) for full RTX 5090 / 5090 D parameters, VRAM guidance, and first-run `torch.compile` warmup notes):
+Usage after preparation (`--profile recavsr720` or `--realtime 720`; default on RTX 4090 without passing `--profile`. For rectangular 16:9 / 9:16 portraits on RTX 4090, pass `--profile sr528`; see [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md) for the automated setup workflow):
 
-准备完成后按以下方式使用（`--profile recavsr720` 或 `--realtime 720`；完整的 RTX 5090 / 5090 D 推理参数、实测数据、显存要求与首次 `torch.compile` 预热说明见 [`docs/rtx5090d.md`](rtx5090d.md) 与 [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md)）：
+准备完成后按以下方式使用（`--profile recavsr720` 或 `--realtime 720`；RTX 4090 不传 `--profile` 时即默认走此方图 720p 方案；若 RTX 4090 需要横/竖长图 16:9 / 9:16，请显式传入 `--profile sr528`；自动化部署与验收流程见 [`skills/setup-joi-avatar-turbo/SKILL.md`](../skills/setup-joi-avatar-turbo/SKILL.md)）：
 
 ```bash
 python run.py assets verify --scope upload --profile recavsr720
 python run.py serve --profile recavsr720 --open
 python run.py infer --profile recavsr720 --image portrait.png --audio speech.wav
+# RTX 4090 rectangular (16:9 / 9:16) 540p mode:
+python run.py infer --profile sr528 --image portrait_wide.png --audio speech.wav
+# RTX 4090 & RTX 50-series 16 GB lightweight native 448x448 square (no SR):
+python run.py infer --profile h3only448 --image portrait.png --audio speech.wav
 ```
 
 ### QuickSRNet_Small 1.5× (default 540p `sr528` profile) · 轻量 1.5× 超分自动转换

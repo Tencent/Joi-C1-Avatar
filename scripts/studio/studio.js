@@ -11,26 +11,30 @@ const I18N = {
     tab_demo: '缓存样例', tab_upload: '上传素材', choose_case: '选择样例',
     demo_note: '样例缓存单独提供，无需安装 Qwen。使用 Turbo 权重时，请选择“上传素材”。',
     lbl_image: '人物参考图', choose_img: '选择 JPG、PNG 或 WebP', browse: '浏览',
+    lbl_examples: '快速填充测试样例', ex_loading: '正在加载样例素材...',
     lbl_audio: '语音', optional: '可选', choose_audio: '无语音时生成静音视频',
     lbl_duration: '静音时长', dur_3: '3 秒', dur_5: '5 秒', dur_10: '10 秒', remove: '移除',
     lbl_prompt: '动作与表情', prompt_ph: '例如：面向镜头自然微笑，轻轻挥手并点头。',
     upload_note: '只使用你有权使用的素材。原文件、条件缓存和结果保存在本机 outputs 目录。',
     lbl_profile: '推理模式',
-    opt_sr528: '极致加速 · 540p 轻量超分 (352p → QuickSRNet 1.5×，默认)',
+    opt_sr528: '540p 轻量超分 · 支持横/竖长图 (352p → QuickSRNet 1.5×)',
+    opt_448: '原生方图 · H3 448×448（无超分 · 4090 / 50系 16 GB）',
     opt_352: '原生直出 · H3 352p（无超分）',
-    opt_recavsr720: 'RTX 5090 720p · 完整44L + ReCaVSR-150 (INT8+Wavelet-EMA)',
+    opt_recavsr720: '720p 高清实时 · ReCaVSR-5B (4090 默认方图 / 5090 全画幅)',
     btn_generate: '生成视频', result_preview: '参考图预览', result_done: '生成结果',
     marker_ref: '参考图', dl_mp4: '下载 MP4 ↓', view_report: '性能报告 ↗', view_log: '日志 ↗',
     m_fps: '生成速度', m_vram: '推理显存峰值', m_util: 'GPU 利用率', m_warm: '预热耗时',
     env_weights: '环境与权重', btn_verify: '校验文件', btn_install: '准备缺失权重', btn_refresh: '重新检查',
     lic_h3: 'H3 模型许可', lic_code: 'Joi 代码许可', local_only: '仅本机访问',
     sec: ' 秒',
-    sr528_spec: '随参考图方向 · 540p 轻量超分 (1.5×)',
-    sr528_hint: '默认 540p 极致加速档：首步跳 6 层、第二步复用 32 层残差、每 3 块刷新 KV，352p 原生生成后挂载 Qualcomm BSD-3 QuickSRNet_Small 1.5× 超分（960×528 / 528×960 / 528×528，4090 稳态约 29 FPS）。',
+    sr528_spec: '支持横/竖/方图 · 540p 轻量超分 (1.5×)',
+    sr528_hint: '540p 轻量超分档（RTX 4090 需要输出 16:9 / 9:16 长图时选择此档）：352p 原生生成 + Qualcomm BSD-3 QuickSRNet_Small 1.5× 超分（960×528 / 528×960 / 528×528，4090 稳态约 29 FPS）。',
     h352_spec: '随参考图方向 · 原生 352p',
-    h352_hint: '原生 352p 档：关闭 QuickSRNet 超分，H3 原生直出 352p（640×352 / 352×640 / 352×352）。',
-    recavsr720_spec: '随参考图方向 · 720p 短边 (ReCaVSR-150 INT8+Wavelet-EMA)',
-    recavsr720_hint: 'RTX 5090（32 GB）实时 720p 档：完整 44L H3 352p（0 跳层/0 复用、每块刷新 KV、h4/s2、NVFP4 + FP8 KV）+ TAEH3 + ReCaVSR-5B EMA-150（W8A8 INT8-ConvRot + 0 ms Wavelet-EMA + CUDA Graph + FlashDecoder-S），输出 1280×720 / 720×1280 / 720×720。',
+    h352_hint: '原生 352p 档：关闭超分，H3 原生直出 352p（640×352 / 352×640 / 352×352）。',
+    h448_spec: '居中裁剪方图 · 原生 448×448（无超分）',
+    h448_hint: '原生 448×448 方图档（面向 RTX 4090 与 RTX 50 系 16 GB，不做超分）：非方图自动短边缩放至 448 后居中裁剪为 448×448，H3 原生直出，免去超分显存与耗时开销。',
+    recavsr720_spec: '720p 超分 (4090 默认短边 352 居中裁剪方图 → 720×720 · 5090 全画幅)',
+    recavsr720_hint: '720p 实时档（RTX 4090 默认，自动启用 5090D 调度 + 低显存优化，仅处理方图：非方图自动短边缩放至 352 后居中裁剪为 352×352 → 720×720；RTX 5090 / 5090 D 支持 1280×720 / 720×1280 / 720×720）。若 4090 需要横/竖长图请切换 sr528。',
     req_fail: '请求失败，请检查服务日志',
     ph_demo: (id, name, len) => `样例 ${id} · ${name} · ${len} 秒`,
     ph_upload: '上传一张人物参考图',
@@ -75,14 +79,16 @@ const I18N = {
     tab_demo: 'Cached Demo', tab_upload: 'Upload Media', choose_case: 'Select sample',
     demo_note: 'Cached demos are distributed separately without Qwen. For Turbo weights with your own portrait, choose "Upload Media".',
     lbl_image: 'Portrait image', choose_img: 'Choose JPG, PNG or WebP', browse: 'Browse',
+    lbl_examples: 'Quick test examples', ex_loading: 'Loading example media...',
     lbl_audio: 'Speech audio', optional: 'Optional', choose_audio: 'Silent video when omitted',
     lbl_duration: 'Silent duration', dur_3: '3 s', dur_5: '5 s', dur_10: '10 s', remove: 'Remove',
     lbl_prompt: 'Motion & expression', prompt_ph: 'e.g. She waves happily at the camera with a bright smile.',
     upload_note: 'Use media you have permission to use. Uploads, caches and outputs are stored locally under outputs/.',
     lbl_profile: 'Inference profile',
-    opt_sr528: 'Turbo · 540p lightweight SR (352p → QuickSRNet 1.5×, default)',
+    opt_sr528: '540p lightweight SR · Landscape / Portrait (352p → QuickSRNet 1.5×)',
+    opt_448: 'Native Square · H3 448×448 (no SR · 4090 / 50-series 16 GB)',
     opt_352: 'Native · H3 352p (no super-resolution)',
-    opt_recavsr720: 'RTX 5090 720p · Full-44L + ReCaVSR-150 (INT8+Wavelet-EMA)',
+    opt_recavsr720: '720p Real-Time · ReCaVSR-5B (4090 default square / 5090 all aspects)',
     btn_generate: 'Generate Video', result_preview: 'Portrait preview', result_done: 'Generated video',
     marker_ref: 'Portrait', dl_mp4: 'Download MP4 ↓', view_report: 'Timing report ↗', view_log: 'Log ↗',
     m_fps: 'Generation FPS', m_vram: 'Peak VRAM', m_util: 'GPU utilization', m_warm: 'Warmup time',
@@ -90,11 +96,13 @@ const I18N = {
     lic_h3: 'H3 Model License', lic_code: 'Joi Code License', local_only: 'Local loopback only',
     sec: ' s',
     sr528_spec: 'Matches portrait aspect · 540p SR (1.5×)',
-    sr528_hint: 'Default 540p Turbo profile: skips 6 blocks on step 0, reuses 32 residual blocks on step 1, refreshes KV every 3 chunks, and upscales 352p via Qualcomm BSD-3 QuickSRNet_Small 1.5× (960×528 / 528×960 / 528×528, ~29 FPS on RTX 4090).',
+    sr528_hint: '540p lightweight SR profile (recommended on RTX 4090 when 16:9 / 9:16 rectangular output is needed): 352p + Qualcomm BSD-3 QuickSRNet_Small 1.5× (960×528 / 528×960 / 528×528, ~29 FPS on RTX 4090).',
     h352_spec: 'Matches portrait aspect · Native 352p',
-    h352_hint: 'Native 352p profile: disables QuickSRNet super-resolution and outputs H3 352p directly (640×352 / 352×640 / 352×352).',
-    recavsr720_spec: 'Matches portrait aspect · 720p short-edge (ReCaVSR-150 INT8+Wavelet-EMA)',
-    recavsr720_hint: 'RTX 5090 (32 GB) real-time 720p profile: Full 44L H3 352p (0 skip/reuse, ci=1, h4/s2, NVFP4 + FP8 KV) + TAEH3 + ReCaVSR-5B EMA-150 (W8A8 INT8-ConvRot + 0 ms Wavelet-EMA + CUDA Graph + FlashDecoder-S) -> 1280×720 / 720×1280 / 720×720.',
+    h352_hint: 'Native 352p profile: disables super-resolution and outputs H3 352p directly (640×352 / 352×640 / 352×352).',
+    h448_spec: 'Center-crop square · Native 448×448 (no SR)',
+    h448_hint: 'Native 448×448 square profile (for RTX 4090 and RTX 50-series 16 GB, no super-resolution): short-edge resizes input to 448 and center-crops to 448×448 directly with zero SR overhead.',
+    recavsr720_spec: '720p SR (RTX 4090 default: center-crop square 352→720×720 · RTX 5090: all aspects)',
+    recavsr720_hint: '720p real-time profile (default on RTX 4090 with 5090D schedule + low-VRAM optimizations, square-only: short-edge resize to 352 + center-crop 352×352 → 720×720; RTX 5090 / 5090 D supports 1280×720 / 720×1280 / 720×720). Switch to sr528 on RTX 4090 if rectangular 16:9 / 9:16 output is required.',
     req_fail: 'Request failed; check server logs',
     ph_demo: (id, name, len) => `Sample ${id} · ${name} · ${len} s`,
     ph_upload: 'Upload a portrait image to preview',
@@ -171,6 +179,7 @@ function applyLang() {
     text('placeholderText', mode === 'demo' ? tr('ph_demo', selected, card[1], card[2]) : tr('ph_upload'));
   }
   text('profileHint', meta.hint);
+  renderExamples();
   audit();
 }
 
@@ -180,6 +189,13 @@ function getProfileMeta(id) {
       dims: {landscape:'1280 × 720', portrait:'720 × 1280', square:'720 × 720'},
       uploadSpec: tr('recavsr720_spec'),
       hint: tr('recavsr720_hint'),
+    };
+  }
+  if (id === 'h3only448') {
+    return {
+      dims: {landscape:'448 × 448', portrait:'448 × 448', square:'448 × 448'},
+      uploadSpec: tr('h448_spec'),
+      hint: tr('h448_hint'),
     };
   }
   if (id === 'h3only352') {
@@ -196,7 +212,7 @@ function getProfileMeta(id) {
   };
 }
 
-let mode='demo', selected='04', assets=null, running=false, busy=false, online=false, start=0, picURL, soundURL;
+let mode='demo', selected='04', assets=null, presetCatalog=null, running=false, busy=false, online=false, start=0, picURL, soundURL;
 let ready=false, canInstall=false, completed=false, requiredGiB=0;
 const text=(id,value)=>{$(id).textContent=value};
 function info(stage,detail='',error=false){
@@ -241,7 +257,57 @@ function preview(){
   document.querySelectorAll('#cases button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===selected)));
   for(const id of ['demo','upload']) $(id).setAttribute('aria-pressed',String(id===mode));
   $('preset').hidden=mode!=='demo';$('custom').hidden=mode!=='upload';
+  renderExamples();
   audit();
+}
+function renderExamples(){
+  const bar=$('exampleBar'), wrap=$('exampleChips');
+  if(!bar||!wrap||!presetCatalog||!presetCatalog.examples){if(bar)bar.hidden=true;return}
+  const prof=$('profile').value;
+  const ids=(presetCatalog.profile_examples&&presetCatalog.profile_examples[prof])||Object.keys(presetCatalog.examples);
+  const items=ids.map(id=>presetCatalog.examples[id]).filter(Boolean);
+  if(!items.length){bar.hidden=true;return}
+  bar.hidden=false;
+  wrap.replaceChildren();
+  for(const ex of items){
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.textContent=((ex.title&&(ex.title[lang]||ex.title.zh||ex.title.en))||ex.id)+' ('+ex.aspect+')';
+    btn.onclick=()=>applyExample(ex);
+    wrap.append(btn);
+  }
+}
+async function applyExample(ex){
+  if(running||busy)return;
+  try{
+    info(tr('ex_loading'),'');
+    const imgResp=await fetch(rel(ex.image_url));
+    if(!imgResp.ok)throw Error('HTTP '+imgResp.status);
+    const imgBlob=await imgResp.blob();
+    const imgFile=new File([imgBlob],ex.image_name||'example.jpg',{type:imgBlob.type||'image/jpeg'});
+    const dtImg=new DataTransfer();dtImg.items.add(imgFile);
+    $('image').files=dtImg.files;
+    if(picURL)URL.revokeObjectURL(picURL);
+    picURL=URL.createObjectURL(imgFile);
+    text('filename',imgFile.name);
+    if(ex.audio_url){
+      const audResp=await fetch(rel(ex.audio_url));
+      if(audResp.ok){
+        const audBlob=await audResp.blob();
+        const audFile=new File([audBlob],ex.audio_name||'example.wav',{type:audBlob.type||'audio/wav'});
+        const dtAud=new DataTransfer();dtAud.items.add(audFile);
+        $('audio').files=dtAud.files;
+        if(soundURL)URL.revokeObjectURL(soundURL);
+        soundURL=URL.createObjectURL(audFile);
+        text('audioname',audFile.name);
+        $('sound').src=soundURL;
+        $('durationrow').hidden=true;$('audioBox').hidden=false;
+      }
+    }
+    const p=(ex.prompt&&(ex.prompt[lang]||ex.prompt.zh||ex.prompt.en))||'';
+    $('prompt').value=p;
+    preview();
+  }catch(e){info(tr('read_err'),String(e),true)}
 }
 function audit(){
   if(!assets)return;
@@ -331,10 +397,12 @@ async function generate(){
         image_upload_id:imgUp.upload_id, image_name:file.name,
         audio_upload_id:audUp?audUp.upload_id:null, audio_name:sound?sound.name:null,
         duration:sound?null:+$('duration').value, prompt:$('prompt').value.trim(),
+        profile:$('profile').value,
       };
     }else{
       prepBody={image:await encode(file),audio:sound?await encode(sound):null,
-        duration:sound?null:+$('duration').value,prompt:$('prompt').value.trim()};
+        duration:sound?null:+$('duration').value,prompt:$('prompt').value.trim(),
+        profile:$('profile').value};
     }
     info(tr('st_prep'),tr('dt_prep'));
     const result=await request('/v1/prepare',prepBody);
@@ -394,6 +462,7 @@ async function init(){
   applyLang();
   preview();
   try{const s=await request('/api/status');selected=s.defaults.case;$('profile').value=s.defaults.profile;preview()}catch(e){}
+  try{presetCatalog=await request('/api/presets');renderExamples()}catch(e){}
   await Promise.all([refresh(),poll()]);
   if(assets && !running && mode==='demo'){
     const available=cases.filter(([id])=>!assets.missing.samples.some(n=>n.endsWith(id+'.pt')));

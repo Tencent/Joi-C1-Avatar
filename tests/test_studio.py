@@ -57,6 +57,10 @@ class Launcher(unittest.TestCase):
             rt352 = run("run.py", "infer", "--realtime", "352", "--dry-run")
             self.assertEqual(rt352["profile"], "h3only352")
             self.assertEqual(rt352["schedule"], schedule("h3only352"))
+            rt448 = run("run.py", "infer", "--realtime", "448", "--dry-run")
+            self.assertEqual(rt448["profile"], "h3only448")
+            self.assertTrue(rt448["square_only"])
+            self.assertEqual(rt448["schedule"], schedule("h3only448"))
             rt528 = run("run.py", "infer", "--realtime", "528", "--dry-run")
             self.assertEqual(rt528["profile"], "sr528")
             self.assertEqual(rt528["schedule"], schedule("sr528"))
@@ -93,10 +97,14 @@ class Launcher(unittest.TestCase):
         self.assertTrue(all(str(i) in probe["single"] for i in SKIP_S0))
         # Turbo defaults to sr528 (540p via 352p + QuickSRNet 1.5x) with optional h3only352 and RTX 5090 recavsr720
         self.assertEqual(DEFAULT_PROFILE, "sr528")
-        self.assertEqual(tuple(PROFILES), ("sr528", "h3only352", "recavsr720"))
+        self.assertEqual(tuple(PROFILES), ("sr528", "h3only352", "h3only448", "recavsr720"))
         self.assertEqual(
             schedule("h3only352"),
             dict(size=352, reuse=32, clean=3, history=2, sink=1, skip_s0=SKIP_S0),
+        )
+        self.assertEqual(
+            schedule("h3only448"),
+            dict(size=448, reuse=32, clean=3, history=2, sink=1, skip_s0=SKIP_S0),
         )
         self.assertEqual(
             schedule("sr528"),
@@ -122,10 +130,12 @@ class Launcher(unittest.TestCase):
             schedule("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={"JOI_RECAVSR720_MODE": "full"}),
             dict(size=352, reuse=0, clean=1, history=4, sink=2, sr="recavsr_720p", skip_s0=[]),
         )
-        # Video codec auto-routing: RTX 5090 D on recavsr720 prefers nvenc (with runtime libx264 fallback)
+        # Video codec auto-routing: RTX 5090 D and RTX 4090 on recavsr720 prefer nvenc (with runtime libx264 fallback)
         self.assertEqual(resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={}), "nvenc")
+        self.assertEqual(resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 4090", env={}), "nvenc")
         self.assertEqual(resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090", env={}), "x264")
         self.assertEqual(resolve_video_codec("sr528", gpu_name="NVIDIA GeForce RTX 5090 D", env={}), "x264")
+        self.assertEqual(resolve_video_codec("sr528", gpu_name="NVIDIA GeForce RTX 4090", env={}), "x264")
         self.assertEqual(
             resolve_video_codec("recavsr720", gpu_name="NVIDIA GeForce RTX 5090 D", env={"JOI_VIDEO_CODEC": "x264"}),
             "x264",
@@ -140,6 +150,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual(schedule("h3only352", live=True), schedule("h3only352"))
         self.assertEqual(schedule("recavsr720", live=True), schedule("recavsr720"))
         self.assertEqual(resolve_profile(realtime="352"), "h3only352")
+        self.assertEqual(resolve_profile(realtime="448"), "h3only448")
         self.assertEqual(resolve_profile(realtime="528"), "sr528")
         self.assertEqual(resolve_profile(realtime="540"), "sr528")
         self.assertEqual(resolve_profile(realtime="720"), "recavsr720")
@@ -151,9 +162,11 @@ class Launcher(unittest.TestCase):
         self.assertEqual(target_latent_hw(352, 352, 640), (22, 40))
         self.assertEqual(target_latent_hw(352, 640, 352), (40, 22))
         self.assertEqual(target_latent_hw(352, 768, 768), (22, 22))
+        self.assertEqual(target_latent_hw(448, 768, 1344), (28, 28))
         self.assertEqual(output_dimensions("h3only352", "landscape", (352, 640)), ((352, 640), None))
         self.assertEqual(output_dimensions("h3only352", "portrait", (640, 352)), ((640, 352), None))
         self.assertEqual(output_dimensions("h3only352", "square", (352, 352)), ((352, 352), None))
+        self.assertEqual(output_dimensions("h3only448", "square", (448, 448)), ((448, 448), None))
         self.assertEqual(output_dimensions("sr528", "landscape", (352, 640)), ((528, 960), None))
         self.assertEqual(output_dimensions("sr528", "portrait", (640, 352)), ((960, 528), None))
         self.assertEqual(output_dimensions("sr528", "square", (352, 352)), ((528, 528), None))

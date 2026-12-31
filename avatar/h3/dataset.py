@@ -13,7 +13,7 @@ import av
 import numpy as np
 import torch
 import torch.nn.functional as F
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 
 FPS = 24
@@ -118,6 +118,23 @@ def reference_resolution(
     return ResolutionChoice(height=height, width=width, resize_height=height, resize_width=width)
 
 
+def square_center_crop_resolution(
+    source_height: int, source_width: int, target_size: int
+) -> ResolutionChoice:
+    """Resize the image short edge to ``target_size`` and center-crop the middle square.
+
+    Used by RTX 4090 default ``recavsr720`` square-only mode (``target_size=352`` -> ``352x352``
+    H3 input -> ``720x720`` ReCaVSR-5B output).
+    """
+    if source_height <= 0 or source_width <= 0:
+        raise DataError(f"invalid source image dimensions: {source_width}x{source_height}")
+    if target_size < ALIGNMENT or target_size % ALIGNMENT != 0:
+        raise DataError(
+            f"square target_size must be a positive multiple of {ALIGNMENT}, got {target_size}"
+        )
+    return cover_transform(source_height, source_width, target_size, target_size)
+
+
 def resolve_resolution(source_height: int, source_width: int, config: Mapping[str, Any]) -> ResolutionChoice:
     if config["mode"] == "dynamic":
         return dynamic_resolution(source_height, source_width, config["max_pixels"])
@@ -189,8 +206,11 @@ def orient_image(image: Image.Image) -> Image.Image:
 
 def load_image(path: str | Path) -> Image.Image:
     """Load an RGB image in its EXIF-defined display orientation."""
-    with Image.open(path) as image:
-        return orient_image(image)
+    try:
+        with Image.open(path) as image:
+            return orient_image(image)
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise DataError(f"cannot decode image {path}: {exc}") from exc
 
 
 def rotate_frames(frames: Sequence[Image.Image], rotation: float) -> list[Image.Image]:

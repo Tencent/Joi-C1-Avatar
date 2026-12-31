@@ -51,10 +51,13 @@ import re
 from typing import Mapping
 
 _RTX_50_NAME_RE = re.compile(r"\bRTX\s*50\d{2}\b", re.IGNORECASE)
+_RTX_4090_NAME_RE = re.compile(r"\bRTX\s*4090(?:\s*D)?\b", re.IGNORECASE)
 # 16 GB GPUs typically report ~15.92-16.00 GiB; 16.5 GiB excludes 24/32/72 GB cards.
 VRAM_16G_CEILING_BYTES = int(16.5 * 2**30)
-# All Turbo profiles share the H3 352p DiT backbone (sr528 adds QuickSRNet 1.5x; recavsr720 adds ReCaVSR-5B 720p).
-_H3_352_PROFILES = frozenset(("h3only352", "sr528", "recavsr720"))
+# 24 GB GPUs (e.g. RTX 4090 / 4090 D) report ~23.6-24.0 GiB; 25.0 GiB excludes 32 GB+ cards.
+VRAM_24G_CEILING_BYTES = int(25.0 * 2**30)
+# All Turbo profiles share the H3 backbone (h3only448 = native 448x448 no-SR; sr528 adds QuickSRNet 1.5x; recavsr720 adds ReCaVSR-5B 720p).
+_H3_352_PROFILES = frozenset(("h3only352", "h3only448", "sr528", "recavsr720"))
 
 
 def _env_bool(env: Mapping[str, str], name: str, default: bool) -> bool:
@@ -127,9 +130,19 @@ def is_rtx_50_series(
     return False
 
 
+def is_rtx_4090_gpu(gpu_name: str | None = None) -> bool:
+    """Return True when the detected GPU name is an RTX 4090 / 4090 D (24 GB, SM89)."""
+    return bool(gpu_name and _RTX_4090_NAME_RE.search(str(gpu_name)))
+
+
 def is_vram_le_16g(total_memory_bytes: int | None) -> bool:
     """Return True strictly when reported GPU VRAM is known and <= 16 GB."""
     return total_memory_bytes is not None and 0 < int(total_memory_bytes) <= VRAM_16G_CEILING_BYTES
+
+
+def is_vram_le_24g(total_memory_bytes: int | None) -> bool:
+    """Return True when reported GPU VRAM is known and <= 24 GB (e.g. RTX 4090)."""
+    return total_memory_bytes is not None and 0 < int(total_memory_bytes) <= VRAM_24G_CEILING_BYTES
 
 
 def is_rtx_50_series_le16g(
@@ -162,6 +175,9 @@ def select_h3_352_route(
     if opt.h3_nvfp4:
         route = "rtx50_recavsr720_nvfp4" if profile == "recavsr720" else "rtx50_le16g_352p_nvfp4"
         quant = "nvfp4_fwht256"
+    elif profile == "recavsr720" and opt.h3_50series_p0:
+        route = "rtx4090_recavsr720_w4a8" if is_rtx_4090_gpu(gpu_name) else "recavsr720_w4a8_lowvram"
+        quant = "w4a8"
     elif opt.h3_50series_p0:
         route = "rtx50_gt16g_352p_w4a8"
         quant = "w4a8"
@@ -177,6 +193,7 @@ def select_h3_352_route(
         "cuda_pool_gib": opt.ws_cuda_pool_gib,
         "weight_file": "weights/turbo/avatar.pt",
         "is_rtx_50_series": is_rtx_50_series(capability, gpu_name),
+        "is_rtx_4090": is_rtx_4090_gpu(gpu_name),
         "vram_le_16g": is_vram_le_16g(total_memory_bytes),
     }
 
@@ -271,23 +288,34 @@ def load_h3_runtime_opt(
         name = None if gpu_name is ... else gpu_name
         total_bytes = None if gpu_total_bytes is ... else gpu_total_bytes
 
+    is_recavsr720 = profile == "recavsr720"
     if p0_mode == "on":
         p0 = True
     elif p0_mode == "off":
         p0 = False
     else:
-        p0 = bool(is_352_profile and is_rtx_50_series(cap, name))
+        # Auto-enable zero-loss P0 low-VRAM optimizations on:
+        #   1) RTX 50-series (SM120) for all 352p-backbone profiles; AND
+        #   2) RTX 4090 / <=24 GB GPUs running recavsr720 (H3 W4A8 + ReCaVSR-5B INT8-ConvRot).
+        # RTX 4090 running sr528 / h3only352 keeps its original defaults unchanged.
+        p0 = bool(
+            is_352_profile
+            and (
+                is_rtx_50_series(cap, name)
+                or (is_recavsr720 and (is_rtx_4090_gpu(name) or is_vram_le_24g(total_bytes)))
+            )
+        )
 
-    is_recavsr720 = profile == "recavsr720"
     if nvfp4_mode == "on":
         h3_nvfp4 = True
     elif nvfp4_mode == "off":
         h3_nvfp4 = False
     else:
-        # recavsr720 targets RTX 5090 (32 GB) / Blackwell SM120 and uses native H3 NVFP4 for 24+ FPS.
+        # Native NVFP4 requires Blackwell SM120 (RTX 50-series). RTX 4090 (SM89) always stays on W4A8.
         h3_nvfp4 = bool(
             p0
             and is_352_profile
+            and is_rtx_50_series(cap, name)
             and (is_recavsr720 or is_rtx_50_series_le16g(cap, name, total_bytes))
         )
 

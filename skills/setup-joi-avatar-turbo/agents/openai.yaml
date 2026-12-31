@@ -1,4 +1,4 @@
 interface:
   display_name: "Joi C1-Avatar Turbo"
-  short_description: "检测当前显卡规格并安装单卡数字人推理环境（4090/50系 540p 及 RTX 5090 / 5090 D 720p recavsr720），校验模型与 CUDA，验证出片并启动本地工作台与实时 WebSocket 服务"
+  short_description: "检测当前显卡规格并安装单卡数字人推理环境（RTX 4090 默认方图 720p recavsr720、长图可选 sr528；RTX 5090 / 5090 D 全画幅 720p；50 系 16 GB 540p），校验模型与 CUDA，验证出片并启动本地工作台与实时 WebSocket 服务"
   default_prompt: "请使用 $setup-joi-avatar-turbo 安装 Joi C1-Avatar Turbo，校验模型与 CUDA，用我提供的图片和音频验证推理，再启动本地服务并检查工作台、直播页与实时 WebSocket 地址（供 DSH 插件接入）。"

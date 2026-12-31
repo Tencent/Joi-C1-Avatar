@@ -33,11 +33,34 @@ class DeepSeek:
         self._tts_connect = tts_connect or (lambda url: connect(
             url, additional_headers=self.auth, proxy=None, open_timeout=10, close_timeout=1))
         self._warm_tts = None
+        self._warm_http = None
+        self._warm_http_at = 0.0
         self.http = http or httpx.AsyncClient(
             base_url=BASE, headers=self.auth, timeout=20, trust_env=False,
             http2=importlib.util.find_spec('h2') is not None,
             limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=60),
         )
+
+    def warm_http(self):
+        """提前建立到 api.deepseek.com 的 TCP/TLS/HTTP2 长连接，消除首轮 LLM 请求建连抖动。"""
+        now = time.monotonic()
+        if self._warm_http is not None and not self._warm_http.done():
+            return
+        if now - self._warm_http_at < 30.0:
+            return
+        self._warm_http_at = now
+
+        async def _ping():
+            with suppress(Exception):
+                resp = await self.http.request('HEAD', '/v1/models', timeout=5.0)
+                await resp.aclose()
+
+        self._warm_http = asyncio.create_task(_ping())
+
+    def prewarm(self):
+        """并行预热 HTTP/2 连接池与 TTS WebSocket，降低首轮交互耗时。"""
+        self.warm_http()
+        self.warm_tts()
 
     def _tts_url(self):
         return f'wss://api.deepseek.com/v1/tools/tts?format=pcm&voice_id={self.voice}'
@@ -99,6 +122,11 @@ class DeepSeek:
         return ctx, ws
 
     async def aclose(self):
+        if self._warm_http is not None and not self._warm_http.done():
+            self._warm_http.cancel()
+            with suppress(BaseException):
+                await self._warm_http
+        self._warm_http = None
         await self.discard_warm_tts()
         await self.http.aclose()
 

@@ -85,16 +85,16 @@ window.__ModuleLoader__.load({
       speechMotionDurationLabel: '动作持续（秒）',
       idleMotionsReset: '恢复默认',
       avatarModeLabel: '呈现模式',
-      avatarModeAuto: '自动（有 H3 用数字人，无 H3 用纯语音）',
-      avatarModeVideo: '仅数字人视频（需 H3）',
+      avatarModeAuto: '自动（有 Joi Avatar 服务用数字人，无服务用纯语音）',
+      avatarModeVideo: '仅数字人视频（需 Joi Avatar 服务）',
       avatarModeAudio: '仅纯语音 TTS（免 GPU）',
       audioOnlyBadge: '纯语音',
       audioOnlyReadyTag: '纯语音就绪',
       fallbackAudioBtn: '改用纯语音继续',
-      advanced: '高级设置（H3 地址 / 超分 / Prompt）',
-      h3UrlLabel: 'H3 服务地址（可选）',
+      advanced: '高级设置（Joi Avatar 地址 / 超分 / Prompt）',
+      h3UrlLabel: 'Joi Avatar 服务地址（可选）',
       h3UrlPlaceholder: '可选：ws://host:port/v1/realtime/video（留空即纯语音）',
-      h3UrlMissing: '未配置 H3 服务地址',
+      h3UrlMissing: '未配置 Joi Avatar 服务地址',
       frameMissing: '请先上传首帧图',
       h3SrLabel: '超分档位',
       h3SrDefault: '沿用默认',
@@ -218,16 +218,16 @@ window.__ModuleLoader__.load({
       speechMotionDurationLabel: 'Motion duration (s)',
       idleMotionsReset: 'Reset defaults',
       avatarModeLabel: 'Presentation Mode',
-      avatarModeAuto: 'Auto (Video if H3 configured, else Audio-only)',
-      avatarModeVideo: 'Digital Human Video only (requires H3)',
+      avatarModeAuto: 'Auto (Video if Joi Avatar configured, else Audio-only)',
+      avatarModeVideo: 'Digital Human Video only (requires Joi Avatar)',
       avatarModeAudio: 'Audio-only TTS (no GPU needed)',
       audioOnlyBadge: 'Audio',
       audioOnlyReadyTag: 'Audio Ready',
       fallbackAudioBtn: 'Continue in Audio-only',
-      advanced: 'Advanced (H3 URL / SR / Prompt)',
-      h3UrlLabel: 'H3 WebSocket URL (optional)',
+      advanced: 'Advanced (Joi Avatar URL / SR / Prompt)',
+      h3UrlLabel: 'Joi Avatar WebSocket URL (optional)',
       h3UrlPlaceholder: 'Optional: ws://host:port/v1/realtime/video (blank = audio-only)',
-      h3UrlMissing: 'H3 WebSocket URL required',
+      h3UrlMissing: 'Joi Avatar WebSocket URL required',
       frameMissing: 'Upload first frame',
       h3SrLabel: 'Super Resolution',
       h3SrDefault: 'Default',
@@ -437,7 +437,7 @@ registerProcessor('avatar-mic', AvatarMic);
       pump() {
         if (this.closed || !this.buffer || this.buffer.updating) return;
         try {
-          if (this.autoplay && this.bounds() - this.video.currentTime >= 0.75) this.play();
+          if (this.autoplay && this.bounds() - this.video.currentTime >= 1.0) this.play();
           this.catchUp();
           const trimTarget = this.video.currentTime - 45;
           const canTrim = this.video.currentTime - this.trim > 90
@@ -926,24 +926,67 @@ registerProcessor('avatar-mic', AvatarMic);
         sessionIdRef.current = sessionId;
       }, [sessionId]);
 
+      async function refreshBridge() {
+        let info = null;
+        try {
+          const response = await fetch('/api/joi-avatar', { cache: 'no-store' });
+          if (response.ok) info = await response.json();
+        } catch {}
+        const status = info && info.status ? info.status : 'unknown';
+        const hasUrl = Boolean(info && info.url);
+        const next = {
+          url: hasUrl ? info.url : (status === 'starting' || status === 'failed' || status === 'stopped' ? null : FALLBACK_BRIDGE),
+          status,
+          error: info && info.error ? info.error : null,
+          message: info && info.message ? info.message : null,
+        };
+        bridgeRef.current = next;
+        setBridge(next);
+        return next;
+      }
+
+      async function bridgeFetch(apiPath, init) {
+        let cur = bridgeRef.current;
+        if (!cur || !cur.url || cur.status === 'starting' || cur.status === 'failed' || cur.status === 'stopped') {
+          cur = await refreshBridge();
+        }
+        if (cur.status === 'starting' && !cur.url) {
+          throw new Error(cur.message || '后端正在首次初始化，请稍候 1~2 分钟…');
+        }
+        if ((cur.status === 'failed' || cur.status === 'stopped') && !cur.url) {
+          throw new Error(cur.error || tRef.current('errorBridge'));
+        }
+        const base = cur.url || FALLBACK_BRIDGE;
+        try {
+          return await fetch(`${base}${apiPath}`, init);
+        } catch (firstErr) {
+          if (firstErr && firstErr.name === 'AbortError') throw firstErr;
+          const refreshed = await refreshBridge();
+          if (refreshed.status === 'starting' && !refreshed.url) {
+            throw new Error(refreshed.message || '后端正在初始化或重启中，请稍候…');
+          }
+          if (refreshed.status === 'failed' || refreshed.status === 'stopped') {
+            throw new Error(refreshed.error || tRef.current('errorBridge'));
+          }
+          const retryBase = refreshed.url;
+          if (retryBase && retryBase !== base) {
+            return await fetch(`${retryBase}${apiPath}`, init);
+          }
+          throw firstErr;
+        }
+      }
+
       React.useEffect(() => {
         let cancelled = false;
         let timer;
         async function load() {
-          let info = null;
-          try {
-            const response = await fetch('/api/joi-avatar', { cache: 'no-store' });
-            if (response.ok) info = await response.json();
-          } catch {}
+          const next = await refreshBridge();
           if (cancelled) return;
-          const next = {
-            url: info && info.url ? info.url : FALLBACK_BRIDGE,
-            status: info && info.status ? info.status : 'unknown',
-            error: info && info.error ? info.error : null,
-          };
-          bridgeRef.current = next;
-          setBridge(next);
+          if (next.status === 'failed' && next.error) {
+            setError(prev => prev || next.error);
+          }
           if (next.status === 'starting') timer = setTimeout(load, 1000);
+          else if (next.status === 'unknown') timer = setTimeout(load, 2000);
         }
         load();
         return () => {
@@ -1389,7 +1432,7 @@ registerProcessor('avatar-mic', AvatarMic);
         let cancelled = false;
         async function fetchSettings() {
           try {
-            const response = await fetch(`${bridge.url}/api/dsh/settings`, { cache: 'no-store' });
+            const response = await bridgeFetch('/api/dsh/settings', { cache: 'no-store' });
             if (!response.ok) return;
             const data = await response.json();
             if (cancelled) return;
@@ -1420,9 +1463,8 @@ registerProcessor('avatar-mic', AvatarMic);
       }, [bridge.url, bridge.status, open]);
 
       async function loadMemories() {
-        const base = bridgeRef.current.url || FALLBACK_BRIDGE;
         try {
-          const response = await fetch(`${base}/api/dsh/memories`, { cache: 'no-store' });
+          const response = await bridgeFetch('/api/dsh/memories', { cache: 'no-store' });
           if (!response.ok) return;
           const data = await response.json();
           if (data.info) setMemoryInfo(data.info);
@@ -1440,11 +1482,10 @@ registerProcessor('avatar-mic', AvatarMic);
         event.preventDefault();
         const text = memoryDraft.trim();
         if (!text) return;
-        const base = bridgeRef.current.url || FALLBACK_BRIDGE;
         setMemorySaving(true);
         setError(null);
         try {
-          const response = await fetch(`${base}/api/dsh/memories`, {
+          const response = await bridgeFetch('/api/dsh/memories', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text }),
@@ -1462,10 +1503,9 @@ registerProcessor('avatar-mic', AvatarMic);
       }
 
       async function deleteMemoryItem(id) {
-        const base = bridgeRef.current.url || FALLBACK_BRIDGE;
         setError(null);
         try {
-          const response = await fetch(`${base}/api/dsh/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          const response = await bridgeFetch(`/api/dsh/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error((data && data.detail) || tRef.current('errorSettings'));
           if (data.info) setMemoryInfo(data.info);
@@ -1476,12 +1516,11 @@ registerProcessor('avatar-mic', AvatarMic);
       }
 
       async function describeFirstFrame() {
-        const base = bridgeRef.current.url || FALLBACK_BRIDGE;
         setDescribingFrame(true);
         setError(null);
         setSettingsMsg(null);
         try {
-          const response = await fetch(`${base}/api/dsh/first-frame/describe`, { method: 'POST' });
+          const response = await bridgeFetch('/api/dsh/first-frame/describe', { method: 'POST' });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error((data && data.detail) || tRef.current('errorSettings'));
           setSettings(data);
@@ -1929,12 +1968,11 @@ registerProcessor('avatar-mic', AvatarMic);
       }
 
       async function saveSettingsPatch(patch) {
-        const base = bridgeRef.current.url || FALLBACK_BRIDGE;
         setSavingSettings(true);
         setSettingsMsg(null);
         setError(null);
         try {
-          const response = await fetch(`${base}/api/dsh/settings`, {
+          const response = await bridgeFetch('/api/dsh/settings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(patch),
@@ -1973,13 +2011,12 @@ registerProcessor('avatar-mic', AvatarMic);
 
       async function uploadFirstFrame(file) {
         if (!file) return;
-        const base = bridgeRef.current.url || FALLBACK_BRIDGE;
         setUploadingFrame(true);
         setError(null);
         setSettingsMsg(null);
         try {
           const bytes = await file.arrayBuffer();
-          const response = await fetch(`${base}/api/dsh/first-frame`, {
+          const response = await bridgeFetch('/api/dsh/first-frame', {
             method: 'POST',
             headers: { 'Content-Type': file.type || 'application/octet-stream' },
             body: bytes,
@@ -1998,12 +2035,11 @@ registerProcessor('avatar-mic', AvatarMic);
       }
 
       async function resetFirstFrame() {
-        const base = bridgeRef.current.url || FALLBACK_BRIDGE;
         setUploadingFrame(true);
         setError(null);
         setSettingsMsg(null);
         try {
-          const response = await fetch(`${base}/api/dsh/first-frame`, { method: 'DELETE' });
+          const response = await bridgeFetch('/api/dsh/first-frame', { method: 'DELETE' });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error((data && data.detail) || tRef.current('errorSettings'));
           setSettings(data);
@@ -2101,7 +2137,7 @@ registerProcessor('avatar-mic', AvatarMic);
         let socket;
         (async () => {
           setError(null);
-          const deadline = Date.now() + 30000;
+          let deadline = Date.now() + 30000;
           let info = null;
           while (!cancelled) {
             let fetched = null;
@@ -2109,25 +2145,36 @@ registerProcessor('avatar-mic', AvatarMic);
               const response = await fetch('/api/joi-avatar', { cache: 'no-store' });
               if (response.ok) fetched = await response.json();
             } catch {}
-            if (fetched && fetched.url) {
-              info = { url: fetched.url, status: fetched.status || 'unknown', error: fetched.error || null };
+            if (fetched) {
+              const st = fetched.status || 'unknown';
+              info = {
+                url: fetched.url || (st === 'starting' || st === 'failed' || st === 'stopped' ? null : FALLBACK_BRIDGE),
+                status: st,
+                error: fetched.error || null,
+                message: fetched.message || null,
+              };
               bridgeRef.current = info;
               setBridge(info);
-              if (info.status === 'ready' || info.status === 'unknown') break;
-              if (info.status === 'failed' || info.status === 'stopped') {
+              if (st === 'ready' || (st === 'unknown' && info.url)) break;
+              if (st === 'failed' || st === 'stopped') {
                 setError(info.error || tRef.current('errorBridge'));
                 return;
+              }
+              if (st === 'starting') {
+                // First-time standalone bootstrap can take 1~3 minutes; show live status and wait patiently.
+                deadline = Math.max(deadline, Date.now() + 180000);
+                if (info.message) setSettingsMsg(info.message);
               }
             } else {
               info = bridgeRef.current.url ? bridgeRef.current : { url: FALLBACK_BRIDGE, status: 'unknown', error: null };
               break;
             }
             if (Date.now() > deadline) break;
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await new Promise(resolve => setTimeout(resolve, 1000));
           }
           if (cancelled || !info) return;
           if (info.status === 'starting' || info.status === 'failed' || info.status === 'stopped') {
-            setError(info.error || tRef.current('errorBridge'));
+            setError(info.error || info.message || tRef.current('errorBridge'));
             return;
           }
           const base = info.url || FALLBACK_BRIDGE;
@@ -2613,7 +2660,6 @@ registerProcessor('avatar-mic', AvatarMic);
         }
         if (source === 'voice') engage();
         try {
-          const base = bridgeRef.current.url || FALLBACK_BRIDGE;
           const activeSocket = wsRef.current;
           const canStreamSpeak = Boolean(
             activeSocket && activeSocket.readyState === WebSocket.OPEN && bridgeReadyRef.current,
@@ -2621,7 +2667,7 @@ registerProcessor('avatar-mic', AvatarMic);
           const streamSpeechId = canStreamSpeak
             ? `chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
             : '';
-          const response = await fetch(`${base}/api/dsh/brain`, {
+          const response = await bridgeFetch('/api/dsh/brain', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -3311,7 +3357,7 @@ registerProcessor('avatar-mic', AvatarMic);
                 h('div', { className: 'joi-avatar-field-head' },
                   h('label', { htmlFor: 'joi-avatar-mode' }, t('avatarModeLabel')),
                   h('span', { className: `joi-avatar-badge ${settings && !settings.audio_only ? 'ok' : ''}` },
-                    settings && settings.audio_only ? t('audioOnlyBadge') : 'H3 视频')),
+                    settings && settings.audio_only ? t('audioOnlyBadge') : 'Joi Avatar 视频')),
                 h('select', {
                   id: 'joi-avatar-mode',
                   className: 'joi-avatar-select',
@@ -3618,7 +3664,7 @@ registerProcessor('avatar-mic', AvatarMic);
                   setSessionModeOverride(null);
                   saveSettingsPatch({ avatar_mode: next });
                 },
-              }, settings && settings.audio_only ? t('audioOnlyBadge') : 'H3 视频'),
+              }, settings && settings.audio_only ? t('audioOnlyBadge') : 'Joi Avatar 视频'),
               h('button', {
                 type: 'button',
                 className: `joi-avatar-glass${videoPinned ? ' on' : ''}`,
@@ -3640,10 +3686,20 @@ registerProcessor('avatar-mic', AvatarMic);
                 }, t('resetFrame'))
                 : null),
             h('div', { className: 'joi-avatar-hero-foot' },
-              h('span', { className: `joi-avatar-pill ${settings && settings.ready ? 'ok' : 'warn'}` },
+              h('span', {
+                className: `joi-avatar-pill ${
+                  settings && settings.ready
+                    ? 'ok'
+                    : (bridge.status === 'failed' || bridge.status === 'stopped' ? 'err' : 'warn')
+                }`,
+              },
                 settings && settings.ready
                   ? `${readyLabel} · ${formVoice === 'tide' ? 'Tide' : 'Stella'}`
-                  : (needsFrame ? t('frameMissing') : (needsQuickKey ? t('apiKeyMissing') : (needsQuickH3 ? t('h3UrlMissing') : t('statusConnecting'))))),
+                  : (bridge.status === 'failed' || bridge.status === 'stopped'
+                    ? '后端未启动'
+                    : (bridge.status === 'starting'
+                      ? '正在初始化…'
+                      : (needsFrame ? t('frameMissing') : (needsQuickKey ? t('apiKeyMissing') : (needsQuickH3 ? t('h3UrlMissing') : t('statusConnecting'))))))),
               h('span', null, settings && settings.has_auto_prompt ? 'Prompt 已适配' : (settings && settings.api_key_mask ? settings.api_key_mask : t('dropFrameHint'))))),
             needsQuickKey || needsQuickH3
               ? h('div', { className: 'joi-avatar-quick' },
@@ -3668,17 +3724,25 @@ registerProcessor('avatar-mic', AvatarMic);
                   })
                   : null)
               : null,
-            error ? h('div', { className: 'joi-avatar-banner error' }, error) : null,
-            settingsMsg && !error ? h('div', { className: 'joi-avatar-banner ok' }, settingsMsg) : null,
+            (error || ((bridge.status === 'failed' || bridge.status === 'stopped') && bridge.error))
+              ? h('div', { className: 'joi-avatar-banner error' }, error || bridge.error)
+              : null,
+            (bridge.status === 'starting' && bridge.message && !error)
+              ? h('div', { className: 'joi-avatar-banner ok' }, bridge.message)
+              : (settingsMsg && !error ? h('div', { className: 'joi-avatar-banner ok' }, settingsMsg) : null),
             h('button', {
               type: 'button',
               className: 'joi-avatar-cta',
-              disabled: !sessionId || savingSettings || uploadingFrame || needsFrame || bridge.status === 'starting' || bridge.status === 'failed'
+              disabled: !sessionId || savingSettings || uploadingFrame || needsFrame || bridge.status === 'starting' || bridge.status === 'failed' || bridge.status === 'stopped'
                 || (needsQuickKey && !formApiKey.trim()) || (needsQuickH3 && !formH3Url.trim()),
               onClick: handleStartSession,
-            }, savingSettings
-              ? t('saving')
-              : (needsFrame ? t('frameMissing') : (needsQuickKey || needsQuickH3 ? t('saveAndStart') : t('startSession')))),
+            }, bridge.status === 'starting'
+              ? '正在初始化 Python 环境…'
+              : (bridge.status === 'failed' || bridge.status === 'stopped'
+                ? '后端未就绪（请查看上方提示）'
+                : (savingSettings
+                  ? t('saving')
+                  : (needsFrame ? t('frameMissing') : (needsQuickKey || needsQuickH3 ? t('saveAndStart') : t('startSession')))))),
             !sessionId ? h('p', { className: 'joi-avatar-hint', style: { padding: 0 } }, t('noSessionHint')) : null))
         : h(React.Fragment, null,
           h('div', {

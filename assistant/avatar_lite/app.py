@@ -129,6 +129,27 @@ def setup_logging(data_dir):
     return handler
 
 
+_SCREEN_VISION_RE = re.compile(
+    r'(屏|画面|窗口|桌面|界面|页面|这里|这儿|这个|那个|这边|那边|上面|下面|左边|右边|左上|右上|左下|右下|中间|'
+    r'按钮|图标|弹窗|报错|错误|警告|提示|显示|看到|看见|截图|截屏|看看|看一下|帮我看|写的|画的|图里|图中|这张|'
+    r'点击|单击|双击|右键|点一下|点开|点掉|拖动|拖拽|滑动|滚动|输入|打字|打开|关闭|关掉|最小化|最大化|全屏|'
+    r'切换|移到|移动|拖到|保存|发送|浏览器|微信|钉钉|飞书|终端|编辑器|标签页|菜单|设置|文件夹|'
+    r'\b(?:screen|window|desktop|click|open|close|error|button|this|that|look at|what is|tab|app|scroll|'
+    r'type|maximize|minimize|move|vscode|chrome|safari|finder|cursor|terminal|screenshot)\b)',
+    re.IGNORECASE,
+)
+
+
+def needs_screen_frame(text: str, *, exec_mode: str = 'auto') -> bool:
+    """Only attach a desktop screenshot when the turn likely depends on screen content or GUI control."""
+    if exec_mode == 'gui':
+        return True
+    cleaned = (text or '').strip()
+    if not cleaned:
+        return False
+    return bool(_SCREEN_VISION_RE.search(cleaned))
+
+
 def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir=None, memory=None,
                local_asr=None, skydive=None):
     key = load_deepseek_key()
@@ -201,6 +222,8 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
         app.state.store.pump()
         log.info('app.start model=%s voice=%s data_dir=%s mem0=%s local_asr=%s',
                  model, eff_voice, resolved_dir, mem.status, asr_engine.status if asr_engine else 'disabled')
+        if ds is None and api is not None and hasattr(api, 'prewarm'):
+            api.prewarm()
         try:
             yield
         finally:
@@ -276,14 +299,14 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
         if not ws_url or frame_path is None or not base.strip():
             if allow_audio_only and mode == 'auto':
                 return AudioOnlySession(on_media=media), (base or 'audio-only')
-            raise RuntimeError('缺少 H3 服务地址、首帧或 Prompt。')
+            raise RuntimeError('缺少 Joi Avatar 服务地址、首帧或 Prompt。')
         config_file = os.getenv('H3_MODEL_CONFIG')
         config = json.loads(Path(config_file).read_text(encoding='utf-8')) if config_file else {}
         config = with_super_resolution(config, settings.effective_h3_sr() or None)
         image = frame_path.read_bytes()
         headers = {'Authorization': 'Bearer ' + os.environ['H3_TOKEN']} if os.getenv('H3_TOKEN') else None
         h3 = H3Session(ws_url, config, image, base, on_media=media,
-                      window_s=float(os.getenv('H3_WINDOW_S', '2.0')),
+                      window_s=float(os.getenv('H3_WINDOW_S', '1.0')),
                       connect=lambda url: connect(url, additional_headers=headers, max_size=MAX_MEDIA_BYTES,
                                                   compression=None, proxy=None, ping_timeout=None,
                                                   open_timeout=10, close_timeout=5))
@@ -649,8 +672,12 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
                     'last_action': sky.last_action,
                     'steps': [s.get('raw', '') for s in sky.steps[-5:]],
                 }
+        has_active_gui = bool(use_gui and sky is not None and sky.goal and sky.state not in ('cancelled', 'idle'))
         screen_frame = None
-        if use_screen or (use_gui and sky is not None and sky.goal and sky.state not in ('cancelled', 'idle')):
+        want_screen = has_active_gui or (
+            use_screen and needs_screen_frame(text, exec_mode=exec_mode)
+        )
+        if want_screen:
             pre_task = getattr(app.state, 'pre_capture_task', None)
             if pre_task is not None and not pre_task.done():
                 with suppress(Exception):
@@ -665,6 +692,9 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
                     screen_frame = await asyncio.wait_for(asyncio.to_thread(cap, 0), 3.0)
                 except Exception as exc:
                     log.warning('skydive.screen_capture_failed err=%r', exc)
+        elif use_screen:
+            app.state.pre_captured_screen = None
+            log.info('front_desk.screen_skipped reason=casual_chat chars=%d', len(text))
         stream_speak = bool(body.get('stream_speak'))
         speech_id = str(body.get('speech_id') or '').strip()[:64] or f'chat-{int(time.time() * 1000)}'
         active_bridge = getattr(app.state, 'active_dsh_bridge', None) if stream_speak else None
@@ -799,6 +829,8 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
                 if api is None:
                     await send('error', message='需要配置 DeepSeek API Key 才能使用语音对话。')
                     return
+                if hasattr(api, 'prewarm'):
+                    api.prewarm()
                 vad_factory = getattr(app.state, 'vad', None)
                 if vad_factory is None:
                     await send('error', message='需要配置 SILERO_ONNX_PATH 才能使用自动收音。')
@@ -841,7 +873,7 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
 
                 bridge = DshAvatar(send, api, h3, base, endpoint=endpoint,
                                    persona=app.state.settings.effective_persona(),
-                                   audio_lead_s=float(os.getenv('H3_AUDIO_LEAD_S', '0.8')),
+                                   audio_lead_s=float(os.getenv('H3_AUDIO_LEAD_S', '0.6')),
                                    idle_motion_interval_s=0.0 if is_audio_only else app.state.settings.effective_idle_motion_interval_s(),
                                    speech_motion_duration_s=app.state.settings.effective_speech_motion_duration_s(),
                                    idle_motions=app.state.settings.effective_idle_motions(),
@@ -1015,7 +1047,7 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
                 endpoint = Endpoint(app.state.vad(), silence_ms=int(os.getenv('VAD_SILENCE_MS', '512')))
                 dialog = Dialog(owner, send, app.state.ds, app.state.store, endpoint, h3, base,
                                 persona=app.state.settings.effective_persona(),
-                                audio_lead_s=float(os.getenv('H3_AUDIO_LEAD_S', '0.8')))
+                                audio_lead_s=float(os.getenv('H3_AUDIO_LEAD_S', '0.6')))
 
                 async def receive():
                     gone_wait = asyncio.create_task(client_gone.wait())
@@ -1077,7 +1109,7 @@ def create_app(*, make_h3=None, ds=None, vad_factory=None, runner=None, data_dir
             except Exception:
                 log.exception('Avatar 会话结束')
                 with suppress(RuntimeError, WebSocketDisconnect, OSError):
-                    await send('error', message='会话失败，请检查 H3 连接和服务日志。')
+                    await send('error', message='会话失败，请检查 Joi Avatar 连接和服务日志。')
             finally:
                 release_t0 = time.monotonic()
                 try:

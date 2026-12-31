@@ -29,7 +29,9 @@ from profiles import (
     QUICKSR_NAME,
     SHA44,
     SHA_QUICKSR,
+    is_square_only_mode,
     output_dimensions,
+    resolve_profile,
     resolve_recavsr720_mode,
     resolve_recavsr_dir,
     resolve_video_codec,
@@ -128,10 +130,12 @@ class BenchmarkGPU:
 
 
 _FFMPEG_FLUSH = None
+_AVFORMAT_CLASS_PTR = None
+_CONTAINER_CTX_OFFSETS: dict[type, int] = {}
 
 
 def _resolve_ffmpeg_flush():
-    global _FFMPEG_FLUSH
+    global _FFMPEG_FLUSH, _AVFORMAT_CLASS_PTR
     if _FFMPEG_FLUSH is not None:
         return _FFMPEG_FLUSH
     if os.name == "nt" or not getattr(av, "__version__", "").startswith("17."):
@@ -145,27 +149,56 @@ def _resolve_ffmpeg_flush():
         libfmt.av_interleaved_write_frame.restype = ctypes.c_int
         libfmt.av_write_frame.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
         libfmt.av_write_frame.restype = ctypes.c_int
+        try:
+            libfmt.avformat_get_class.argtypes = []
+            libfmt.avformat_get_class.restype = ctypes.c_void_p
+            _AVFORMAT_CLASS_PTR = libfmt.avformat_get_class() or None
+        except Exception:
+            _AVFORMAT_CLASS_PTR = None
         _FFMPEG_FLUSH = (libfmt.av_interleaved_write_frame, libfmt.av_write_frame)
     except Exception:
         _FFMPEG_FLUSH = False
     return _FFMPEG_FLUSH
 
 
+def _is_avformat_ctx(ptr: int | None) -> bool:
+    if not ptr or ptr < 0x10000 or (ptr & 0x7):
+        return False
+    av_class = ctypes.c_void_p.from_address(ptr).value
+    if not av_class or av_class < 0x10000:
+        return False
+    if _AVFORMAT_CLASS_PTR is not None:
+        return av_class == _AVFORMAT_CLASS_PTR
+    return ctypes.c_char_p.from_address(av_class).value == b"AVFormatContext"
+
+
 def _avformat_ctx_ptr(container) -> int | None:
     if not getattr(av, "__version__", "").startswith("17."):
         return None
+    if _FFMPEG_FLUSH is None:
+        _resolve_ffmpeg_flush()
+    cls = type(container)
+    base = id(container)
+    cached_off = _CONTAINER_CTX_OFFSETS.get(cls)
+    if cached_off is not None:
+        try:
+            ptr = ctypes.c_void_p.from_address(base + cached_off).value
+            if _is_avformat_ctx(ptr):
+                return ptr
+        except Exception:
+            return None
+        return None
+    max_off = min(getattr(cls, "__basicsize__", 64), 128)
+    candidates = [off for off in (24, 32, 40) if off + 8 <= max_off]
     try:
-        ptr = ctypes.c_void_p.from_address(id(container) + 32).value
-        if not ptr or ptr < 0x10000:
-            return None
-        av_class = ctypes.c_void_p.from_address(ptr).value
-        if not av_class or av_class < 0x10000:
-            return None
-        if ctypes.c_char_p.from_address(av_class).value != b"AVFormatContext":
-            return None
-        return ptr
+        for off in candidates:
+            ptr = ctypes.c_void_p.from_address(base + off).value
+            if _is_avformat_ctx(ptr):
+                _CONTAINER_CTX_OFFSETS[cls] = off
+                return ptr
     except Exception:
         return None
+    return None
 
 
 class StreamMuxer:
@@ -369,11 +402,45 @@ def format_video(video):
     return video.permute(0, 2, 3, 1).mul_(255).round_().byte().contiguous().cpu().numpy()
 
 
-def prepare_input(short_side, sample_name):
-    sample = torch.load(CACHE_DIR / sample_name, map_location="cpu", weights_only=True)
+def _crop_sample_anchor_to_square(sample: dict) -> None:
+    """Center-crop a non-square cached visual_anchor in latent space to match square-only mode."""
+    blocks = sample.get("ref_blocks")
+    anchor = sample.get("visual_anchor")
+    if not blocks or anchor is None:
+        return
+    blk = blocks[0]
+    ref_t = int(blk.get("latent_t", 0))
+    ref_h = int(blk.get("latent_h", 0))
+    ref_w = int(blk.get("latent_w", 0))
+    if ref_t <= 0 or ref_h <= 0 or ref_w <= 0 or ref_h == ref_w:
+        return
+    side = min(ref_h, ref_w)
+    if side < 2 or side % 2 != 0 or ref_h % 2 != 0 or ref_w % 2 != 0:
+        raise ValueError(
+            f"Cannot center-crop cached reference latent {ref_h}x{ref_w} to even square; "
+            "provide a raw --image or switch to --profile sr528."
+        )
+    channels = anchor.shape[-1] // 4
+    latent = unpatchify_video(anchor, ref_t, ref_h, ref_w, channels=channels)
+    top = ((ref_h - side) // 2) & ~1
+    left = ((ref_w - side) // 2) & ~1
+    cropped = latent[:, :, :, top : top + side, left : left + side].contiguous()
+    sample["visual_anchor"] = patchify_video(cropped)
+    blk["latent_h"] = side
+    blk["latent_w"] = side
+
+
+def prepare_input(short_side, sample_name, *, force_square: bool = False):
+    sample_path = CACHE_DIR / sample_name
+    try:
+        sample = torch.load(sample_path, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise RuntimeError(f"Failed to load prepared sample {sample_path}: {exc}") from exc
     input_height, input_width = sample["video_latent_shape"][-2:]
-    height, width = target_latent_hw(short_side, input_height, input_width)
+    height, width = target_latent_hw(short_side, input_height, input_width, force_square=force_square)
     sample["video_latent_shape"][-2:] = [height, width]
+    if force_square:
+        _crop_sample_anchor_to_square(sample)
     return sample
 
 
@@ -388,7 +455,7 @@ def prefix_context(dit, sample, config, *, lipsync=False):
             torch.randn(sample[key], generator=rng, dtype=torch.float32)
         distance = config["autoregressive"]["prefix_anchor_chunks"]
     anchors = prepare_anchors(sample, visual_aug, audio_aug, generator=rng)
-    store = default_cache() if os.getenv("JOI_H3_PREFIX_CACHE", "0") == "1" else None
+    store = default_cache() if os.getenv("JOI_H3_PREFIX_CACHE", "1") == "1" else None
     identity = None
     if store is not None:
         code = asset_version(Path(__file__), Path(__file__).with_name("prefix.py"),
@@ -480,7 +547,8 @@ def build_segment_prefix(dit, sample, packs, config, segment, start, ctx, *, pin
         for i, (host, scale) in enumerate(layers):
             values[f"kv{i}"] = host.view(torch.uint8)
             values[f"scale{i}"] = scale.cpu()
-        store.write(key, values)
+        writer = getattr(store, "write_async", store.write)
+        writer(key, values)
         emit("prefix_cache", hit="new", tokens=len(prefix["token_tags"]))
     return layers
 
@@ -846,15 +914,19 @@ def run(args):
     wall_offset = time.time() - started
     set_backend(default_backend_preference())
     torch.set_num_threads(4)
-    sample = prepare_input(args.size, args.sample)
-
     torch.cuda.set_device(0)
-    # RTX 50-series 352p P0 low-VRAM config activates ONLY on RTX 50xx (SM120) for profile h3only352.
-    # RTX 4090 (SM89) keeps its original defaults (pool_gib=21.5, headroom=512, all P0 flags off).
+    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    square_only = is_square_only_mode(args.profile, gpu_name=gpu_name)
+    sample = prepare_input(args.size, args.sample, force_square=square_only)
+
+    # Low-VRAM P0 config auto-activates on RTX 50-series (352p profiles) and RTX 4090 / <=24 GB (recavsr720).
     opt = load_h3_runtime_opt(profile=args.profile)
     total_mem = torch.cuda.get_device_properties(0).total_memory
     pool_gib = opt.ws_cuda_pool_gib if opt.ws_cuda_pool_gib is not None else 21.5
-    torch.cuda.set_per_process_memory_fraction(min(1.0, pool_gib * 2**30 / total_mem))
+    try:
+        torch.cuda.set_per_process_memory_fraction(min(1.0, pool_gib * 2**30 / total_mem))
+    except Exception as exc:
+        print(f"[Warn] set_per_process_memory_fraction({pool_gib} GiB) skipped: {exc}", flush=True)
     if os.name == "nt":
         from torch._inductor import config as compiler
 
@@ -864,10 +936,11 @@ def run(args):
 
     if opt.h3_50series_p0 or opt.h3_nvfp4:
         print(
-            f"[RTX 50-series 352p P0] enabled for {args.profile} on {torch.cuda.get_device_name()} "
-            f"(pool_gib={pool_gib}, h3_nvfp4={opt.h3_nvfp4}, live_headroom={opt.h3_live_headroom}, "
-            f"offload_nonstream={opt.offload_nonstream}, lazy_inputs={opt.h3_lazy_inputs}, "
-            f"steady_graph_only={opt.h3_steady_graph_only}, unpin_prefix_kv={opt.h3_unpin_prefix_kv})",
+            f"[H3 low-VRAM P0] enabled for {args.profile} on {torch.cuda.get_device_name()} "
+            f"(pool_gib={pool_gib}, h3_nvfp4={opt.h3_nvfp4}, square_only={square_only}, "
+            f"live_headroom={opt.h3_live_headroom}, offload_nonstream={opt.offload_nonstream}, "
+            f"lazy_inputs={opt.h3_lazy_inputs}, steady_graph_only={opt.h3_steady_graph_only}, "
+            f"unpin_prefix_kv={opt.h3_unpin_prefix_kv})",
             flush=True,
         )
     checkpoint = MODEL_ROOT / CHECKPOINT_NAME
@@ -937,6 +1010,7 @@ def run(args):
         seed=42,
         sample=args.sample,
         aspect=aspect,
+        square_only=square_only,
         video_shift=elite.video_shift,
         gpu_name=torch.cuda.get_device_name(),
         h3_chunks_per_loop=len(chunks),
@@ -1068,8 +1142,19 @@ def run(args):
     elif recavsr_dir is not None:
         from avatar.h3.recavsr720 import ReCaVSR720Upscaler
 
-        upscaler = ReCaVSR720Upscaler(recavsr_dir, device="cuda:0")
-        upscaler.prepare((height, width))
+        gc.collect()
+        torch.cuda.empty_cache()
+        try:
+            upscaler = ReCaVSR720Upscaler(recavsr_dir, device="cuda:0")
+            upscaler.prepare((height, width))
+        except torch.cuda.OutOfMemoryError as exc:
+            upscaler = None
+            gc.collect()
+            torch.cuda.empty_cache()
+            raise RuntimeError(
+                f"CUDA out of memory while initializing ReCaVSR-5B 720p ({width}x{height}) on "
+                f"{options.get('gpu_name')}. Free background GPU VRAM or use `--profile sr528` (540p)."
+            ) from exc
         options["sr"] = "ReCaVSR-5B EMA-150 (INT8-ConvRot + Wavelet-EMA)"
         options["sr_scale"] = 2.0
         options["recavsr720_mode"] = resolve_recavsr720_mode(gpu_name=options.get("gpu_name"))
@@ -1403,14 +1488,30 @@ def run(args):
             )
             tmp.replace(args.report)
         emit("benchmark", **result)
+    except torch.cuda.OutOfMemoryError as exc:
+        peak_mib = round(torch.cuda.max_memory_allocated() / 2**20) if torch.cuda.is_available() else 0
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        msg = (
+            f"CUDA out of memory during {args.profile} inference ({width}x{height}, peak_allocated={peak_mib} MiB). "
+            "Close other GPU workloads to free VRAM or switch to `--profile sr528` (540p)."
+        )
+        emit("phase", phase="error", error="cuda_oom", message=msg)
+        raise RuntimeError(msg) from exc
     finally:
         if muxer:
-            muxer.close()
+            try:
+                muxer.close()
+            except Exception:
+                pass
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=PROFILES, default=DEFAULT_PROFILE)
+    parser.add_argument("--profile", choices=PROFILES, default=None)
     parser.add_argument("--sample", required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--save-video", type=Path)
@@ -1427,6 +1528,7 @@ def main():
     ):
         parser.error("Use --live-dir with --cycles 0 or --save-video with a positive cycle count")
     gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    args.profile = resolve_profile(args.profile, gpu_name=gpu_name)
     config = schedule(args.profile, live=args.publish, gpu_name=gpu_name)
     args.size, args.history, args.sink = config["size"], config["history"], config["sink"]
     args.clean_interval, args.elite_reuse = config["clean"], config["reuse"]

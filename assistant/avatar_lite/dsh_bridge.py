@@ -78,6 +78,59 @@ def compact_spoken(text, limit=120):
     return result + ('…' if len(result) < len(text) and not result.endswith(('。', '！', '？', '!', '?')) else '')
 
 
+class _LeadingSilenceTrimmer:
+    """Trim dead leading silence from the first TTS utterance while keeping a short onset pad."""
+
+    def __init__(self, sample_rate=SAMPLE_RATE, *, threshold_rms=200.0, pad_ms=25, window_ms=10, max_trim_ms=450):
+        self.win_bytes = max(2, int(sample_rate * window_ms / 1000) * 2)
+        self.pad_bytes = max(0, int(sample_rate * pad_ms / 1000) * 2)
+        self.max_trim_bytes = max(self.win_bytes, int(sample_rate * max_trim_ms / 1000) * 2)
+        self.threshold_rms = float(threshold_rms)
+        self._buf = bytearray()
+        self._pad = bytearray()
+        self.trimmed_bytes = 0
+        self.done = False
+
+    def _window_rms(self, chunk):
+        samples = array.array('h')
+        samples.frombytes(chunk)
+        if not samples:
+            return 0.0
+        return math.sqrt(sum(s * s for s in samples) / len(samples))
+
+    def feed(self, data: bytes) -> bytes:
+        if not data:
+            return b''
+        if self.done:
+            return data
+        self._buf.extend(data)
+        while len(self._buf) >= self.win_bytes:
+            win = bytes(self._buf[:self.win_bytes])
+            rms = self._window_rms(win)
+            if rms >= self.threshold_rms or self.trimmed_bytes >= self.max_trim_bytes:
+                self.done = True
+                out = bytes(self._pad) + bytes(self._buf)
+                self._pad.clear()
+                self._buf.clear()
+                return out
+            del self._buf[:self.win_bytes]
+            self.trimmed_bytes += len(win)
+            self._pad.extend(win)
+            if len(self._pad) > self.pad_bytes:
+                overflow = len(self._pad) - self.pad_bytes
+                del self._pad[:overflow]
+        return b''
+
+    def flush(self) -> bytes:
+        if self.done:
+            return b''
+        self.done = True
+        out = bytes(self._pad) + bytes(self._buf)
+        self._pad.clear()
+        self._buf.clear()
+        return out
+
+
 class SpeechStream:
     """Streaming text queue pushed by FrontDesk directly into DshAvatar TTS."""
 
@@ -516,13 +569,27 @@ class DshAvatar:
                     throttle_since = None
                 delay = clock - loop.time()
                 if delay > 0:
-                    self._speech_ready.clear()
-                    with suppress(asyncio.TimeoutError):
-                        await asyncio.wait_for(self._speech_ready.wait(), delay)
-                    pipe = self.pipe
-                    has_speech = bool(pipe and pipe.has_data)
-                    if not has_speech and loop.time() < clock:
-                        continue
+                    pipe_has_early_motion = bool(
+                        pipe and pipe.motion and not getattr(pipe, '_motion_sent', False)
+                    )
+                    if not pipe_has_early_motion and not self._pending_motion:
+                        self._speech_ready.clear()
+                        # Re-check immediately after clear() to avoid missing a concurrent on_ready/motion wake-up
+                        pipe = self.pipe
+                        has_speech = bool(pipe and pipe.has_data)
+                        pipe_has_early_motion = bool(
+                            pipe and pipe.motion and not getattr(pipe, '_motion_sent', False)
+                        )
+                        if not has_speech and not pipe_has_early_motion and not self._pending_motion:
+                            with suppress(asyncio.TimeoutError):
+                                await asyncio.wait_for(self._speech_ready.wait(), delay)
+                            pipe = self.pipe
+                            has_speech = bool(pipe and pipe.has_data)
+                            pipe_has_early_motion = bool(
+                                pipe and pipe.motion and not getattr(pipe, '_motion_sent', False)
+                            )
+                            if not has_speech and not pipe_has_early_motion and not self._pending_motion and loop.time() < clock:
+                                continue
             else:
                 throttle_since = None
                 if not idle:
@@ -538,7 +605,7 @@ class DshAvatar:
             if pipe and pipe.has_data and not pipe.eof and pipe.buffered_bytes() < size:
                 pipe.ready.clear()
                 with suppress(asyncio.TimeoutError):
-                    await asyncio.wait_for(pipe.ready.wait(), 0.02)
+                    await asyncio.wait_for(pipe.ready.wait(), 0.008)
             start = self.h3.samples_sent
             start_s = start / SAMPLE_RATE
             if self._speech_motion and not self._speech_motion_anchored and self._speech_motion_from_sample is not None:
@@ -568,7 +635,9 @@ class DshAvatar:
                 self._pending_motion = next_motion
                 self._pending_motion_duration_s = next_dur
             pcm = pipe.packet(size) if pipe else b''
-            has_speech_motion = bool(pipe and pipe.motion and (pcm or pipe.end_sample is not None))
+            has_speech_motion = bool(
+                pipe and pipe.motion and (not getattr(pipe, '_motion_sent', False) or pcm or pipe.end_sample is not None)
+            )
             in_cooldown = (start_s - self._last_motion_at_s) < self.motion_cooldown_s
             is_explicit_motion = False
             explicit_duration_s = self.speech_motion_duration_s
@@ -718,27 +787,44 @@ class DshAvatar:
         self._speak_first_logged = False
         pipe = AudioPipe(on_ready=self._speech_ready.set)
         self.pipe = pipe
+        trimmer = _LeadingSilenceTrimmer(SAMPLE_RATE)
         produced = False
         pcm_bytes = 0
+        raw_first_logged = False
+
+        async def _emit_pcm(chunk):
+            nonlocal produced, pcm_bytes
+            if not chunk:
+                return
+            if not produced:
+                log.info('dsh.tts.first_pcm id=%s ms=%d bytes=%d trimmed_ms=%d',
+                         speech_id, int((loop.time() - t0) * 1000), len(chunk),
+                         int(trimmer.trimmed_bytes / 2 / SAMPLE_RATE * 1000))
+            produced = True
+            pcm_bytes += len(chunk)
+            await pipe.put(chunk)
 
         async def on_pcm(data):
-            nonlocal produced, pcm_bytes
-            if not produced:
-                log.info('dsh.tts.first_pcm id=%s ms=%d bytes=%d', speech_id, int((loop.time() - t0) * 1000), len(data))
-            produced = True
-            pcm_bytes += len(data)
-            await pipe.put(data)
+            nonlocal raw_first_logged
+            if not raw_first_logged:
+                raw_first_logged = True
+            out = trimmer.feed(data)
+            if out:
+                await _emit_pcm(out)
 
         if isinstance(text, SpeechStream):
             stream = text
             self._active_stream = stream
             chosen_motion = ' '.join((stream.motion or motion or '').split())[:80]
             pipe.motion = chosen_motion
+            if chosen_motion:
+                self._speech_ready.set()
 
             def _apply_late_motion(late_motion):
                 pipe.motion = late_motion
                 pipe._motion_sent = False
                 pipe._motion_until_s = 0.0
+                self._speech_ready.set()
                 log.info('dsh.speak.motion_updated id=%s motion=%r', speech_id, late_motion)
 
             stream._on_motion = _apply_late_motion
@@ -806,6 +892,9 @@ class DshAvatar:
             self.tts_task = tts
             try:
                 await asyncio.wait_for(tts, 120)
+                tail_flush = trimmer.flush()
+                if tail_flush:
+                    await _emit_pcm(tail_flush)
                 pipe.finish()
                 log.info('dsh.tts.done id=%s stream=True ms=%d pcm_bytes=%d', speech_id, int((loop.time() - t0) * 1000), pcm_bytes)
                 if produced:
@@ -848,6 +937,9 @@ class DshAvatar:
         self.tts_task = tts
         try:
             await asyncio.wait_for(tts, 120)
+            tail_flush = trimmer.flush()
+            if tail_flush:
+                await _emit_pcm(tail_flush)
             pipe.finish()
             log.info('dsh.tts.done id=%s ms=%d pcm_bytes=%d', speech_id, int((loop.time() - t0) * 1000), pcm_bytes)
             if produced:

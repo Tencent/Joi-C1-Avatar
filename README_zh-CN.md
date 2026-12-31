@@ -30,6 +30,7 @@
 
 ## 📣 最新动态
 
+- **[2026-12]** 新增**多档显卡实时配置体系与内置测试样例**（详见 [**`docs/configs.md`**](docs/configs.md)）升级 **CPU 文本编码多架构自动加速与全链路条件缓存**。
 - **[2026-12]** 正式开源 **Joi C1-Avatar Turbo** 推理运行时与权重（[`tencent/Joi-C1-Avatar`](https://huggingface.co/tencent/Joi-C1-Avatar)），同步发布本地工作台 / Live WebSocket 服务、纯 CPU **DSH 桌面语音数字人助手插件**（`assistant/`）与一键安装 Skill（`$setup-joi-avatar-turbo`、`$setup-joi-avatar-dsh`）。
 - **[2026-12]** 发布技术报告 *Joi C1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence*（[arXiv:2612.35768](https://arxiv.org/abs/2612.35768)）。
 
@@ -95,7 +96,7 @@ https://github.com/user-attachments/assets/8dbb48f3-696b-4a50-9479-30a8c52bd0dd
 -->
 
 <p align="center">
-  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro（1080p）· Standard（1080p）· 4090 Turbo（540p）风格化形象同屏对比"></a>
+  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro（1080p）· Standard（1080p）· 5090 Turbo（720p）· 4090 Turbo（720p）风格化形象同屏对比"></a>
 </p>
 
 <p align="center">
@@ -107,7 +108,7 @@ https://github.com/user-attachments/assets/8dbb48f3-696b-4a50-9479-30a8c52bd0dd
 <details>
 <summary><b>展开全部 6 条精选多档对比直链（1:1 &amp; 16:9）</b></summary>
 
-| 样片 | 画幅 | Pro (1080p) | Standard (1080p) | 4090 Turbo (540p) |
+| 样片 | 画幅 | Pro (1080p) | Standard (1080p) | 4090 Turbo (1:1 720p / 16:9 540p) |
 | --- | :---: | :---: | :---: | :---: |
 | 星星眼 · 捧脸惊叹 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_4090.mp4) |
 | 小恶魔角 · 蝙蝠翅膀 | 1:1 | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_pro.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_standard.mp4) | [▶ 观看](https://joi.qq.com/assets/tiers/catgirl_01_devil_4090.mp4) |
@@ -125,9 +126,27 @@ https://github.com/user-attachments/assets/8dbb48f3-696b-4a50-9479-30a8c52bd0dd
 
 | 版本 | 显卡配置 | 分辨率 | 生成速度 | 获取方式 |
 | --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50 系（≥ 16 GB） | **360p → 540p** | 实时（**29 fps**） | 本仓库开源 |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50 系（≥ 16 GB） | **360p → 720p** | 实时（**24–29 fps**） | 本仓库开源 |
 | **Joi C1-Avatar**（标准版） | 1 × H800 / H100 / H200 | **360p → 720p**（需搭配 Joi-Refiner） | 实时（**25 fps**） | 即将开源 |
 | **Joi C1-Avatar Pro** | 云端服务 | 高清 | 实时 | 即将推出 |
+
+各消费级显卡档位（**RTX 4090 / 4090 D**、**RTX 50 系 16 GB**、**RTX 5090 D**、**RTX 5090**）的实时默认配置、同卡备选方案、JSON 参数与内置测试样例，详见 [**`docs/configs.md`**](docs/configs.md)（命令行执行 `python run.py presets` 可自动探测本机显卡推荐档位）。
+
+<!-- BEGIN:PRESET_MATRIX -->
+<details>
+<summary><b>展开各显卡实时配置速查表（RTX 4090 / 50 系 16 GB / 5090 D / 5090）与一键测试命令</b></summary>
+
+下表仅列举可稳定实时（≥ 24 FPS）的配置；完整 JSON 参数、显存说明与全部测试样例见 [**`docs/configs.md`**](docs/configs.md)，或运行 `python run.py presets` 自动探测本机显卡。
+
+| 显卡档位 | 默认实时配置（JSON） | 输出与速度 | 同卡实时备选 | 一键样例测试命令 |
+| --- | --- | --- | --- | --- |
+| **RTX 4090 / 4090 D (24 GB, SM89)** | [`rtx4090_720p_square`](configs/presets/rtx4090_720p_square.json) | 720×720 · 24–27 FPS | [`rtx4090_540p_rect`](configs/presets/rtx4090_540p_rect.json)（需要输出 16:9 横屏或 9:16 竖屏长图，或追求更高帧率（~29 FPS））；[`native_448p_square`](configs/presets/native_448p_square.json)（需要免超分轻量方图（不下载 10 GiB ReCaVSR 权重，低显存占用）） | `python run.py infer --preset rtx4090_720p_square --example hanfu_star_eyes` |
+| **RTX 50 系 16 GB（RTX 5080 / 5070 Ti, SM120）** | [`rtx50_16g_540p`](configs/presets/rtx50_16g_540p.json) | 960×528 / 528×960 / 528×528 · 26–29 FPS | [`native_448p_square`](configs/presets/native_448p_square.json)（偏好方图原生直出 448×448（无超分，更省显存与延迟））；[`native_352p`](configs/presets/native_352p.json)（极限低显存 / 最低延迟调试（原生 352p，无超分）） | `python run.py infer --preset rtx50_16g_540p --example stage_singing_16x9` |
+| **RTX 5090 D (32 GB, SM120, 2375 TOPS)** | [`rtx5090d_720p`](configs/presets/rtx5090d_720p.json) | 1280×720 / 720×1280 / 720×720 · 27.1 FPS steady (640.2 ms median chunk) | [`native_448p_square`](configs/presets/native_448p_square.json)（免下载 ReCaVSR-5B 权重，原生 448×448 极速方图（无超分，29+ FPS））；[`native_352p`](configs/presets/native_352p.json)（免下载 ReCaVSR-5B 权重，原生 352p 全画幅最低延迟调试（无超分，29+ FPS）） | `python run.py infer --preset rtx5090d_720p --example hanfu_star_eyes` |
+| **RTX 5090 (32 GB, SM120, 3352 TOPS)** | [`rtx5090_720p_full`](configs/presets/rtx5090_720p_full.json) | 1280×720 / 720×1280 / 720×720 · 25–27 FPS steady (Full-44L) | [`rtx5090d_720p`](configs/presets/rtx5090d_720p.json)（追求更高帧率余量与更低延迟（720p 全画幅，5090 D 实时调度 + NVENC，27+ FPS））；[`native_448p_square`](configs/presets/native_448p_square.json)（免下载 ReCaVSR-5B 权重，原生 448×448 极速方图（无超分，29+ FPS））；[`native_352p`](configs/presets/native_352p.json)（免下载 ReCaVSR-5B 权重，原生 352p 全画幅最低延迟调试（无超分，29+ FPS）） | `python run.py infer --preset rtx5090_720p_full --example hanfu_star_eyes` |
+
+</details>
+<!-- END:PRESET_MATRIX -->
 
 <a id="architecture"></a>
 ## 🧩 架构与组件
@@ -138,8 +157,9 @@ Joi C1-Avatar 采用统一的**因果分块流式推理架构**：首帧人像�
 
 | 组件 | 职责 |
 | --- | --- |
-| **推理引擎**（[`run.py`](run.py)、[`scripts/`](scripts/)） | 单卡因果流式推理运行时（W4A8 / RTX 50 系 ≤ 16 GB 自动 NVFP4、注意力后端自动择优 `FA4 → FA3 → FA2 → SDPA`、`TAEH3` 解码及轻量 `1.5×` 超分）。 |
-| **本地工作台与实时 API**（[`scripts/serve_turbo.py`](scripts/serve_turbo.py)、[`docs/service.md`](docs/service.md)） | 浏览器单次生成工作台（`/`）、连续交互直播页（`/live`）及实时 WebSocket 推流接口（`/v1/realtime/video`），支持播报中热更新语音与动作提示词。 |
+| **推理引擎**（[`run.py`](run.py)、[`scripts/`](scripts/)、[`configs/`](docs/configs.md)） | 单卡因果流式推理运行时（W4A8 / RTX 50 系自动 NVFP4、注意力后端自动择优 `FA4 → FA3 → FA2 → SDPA`、`TAEH3` 解码、`ReCaVSR-5B` 720p 超分与轻量 `1.5×` `sr528` 超分）；支持按显卡加载独立 JSON 预设（[`docs/configs.md`](docs/configs.md)）。 |
+| **CPU 文本编码加速与条件缓存**（[`avatar/h3/prompt_cpu.py`](avatar/h3/prompt_cpu.py)、[`avatar/h3/prompt_cpu_amd.py`](avatar/h3/prompt_cpu_amd.py)、[`avatar/h3/prompt_cache.py`](avatar/h3/prompt_cache.py)） | Qwen3-VL-32B 纯 CPU 驻留编码自动加速（Intel AMX / AVX-512 oneDNN `u8s8` VNNI、AMD Zen3 AVX2 原生 `W4A16` 核、双路 NUMA `TP=2` 及 `bench-cpu` 实测回退门禁），配合磁盘持久化 `FeatureCache`、Prefix-Trie 滚动前缀缓存与异步 H3 Prefix KV 缓存降低首帧与切词延迟。 |
+| **本地工作台与实时 API**（[`scripts/serve_turbo.py`](scripts/serve_turbo.py)、[`docs/service.md`](docs/service.md)） | 浏览器单次生成工作台（`/`）、连续交互直播页（`/live`）及实时 WebSocket 推流接口（`/v1/realtime/video`），支持播报中热更新语音与动作提示词，并提供 `/api/presets` 与内置样例一键体验。 |
 | **DSH 桌面语音数字人助手**（[`assistant/`](assistant/README.md)） | 可选纯 CPU 悬浮数字人伴侣插件（支持 DSH 及独立浏览器模式 `/avatar`），集成 Silero VAD、本地 SenseVoice ASR、Mem0 长期记忆、一键看屏与键鼠桌面操控。 |
 
 <a id="prompting"></a>
@@ -215,18 +235,27 @@ source .venv/bin/activate
 python run.py assets prepare --scope upload
 ```
 
-### 2. 启动工作台、连续推流或命令行出片
+### 2. 查看本机推荐档位、启动工作台或命令行出片
 
 ```bash
+# 查看当前显卡推荐的实时 JSON 预设与内置样例（完整说明见 docs/configs.md）
+python run.py presets
+
+# （可选）实测本机 CPU 文本编码加速后端（Intel VNNI / AMD Zen3 W4A16 / NUMA TP=2 / BF16 自动回退）
+python skills/setup-joi-avatar-turbo/scripts/bootstrap.py bench-cpu --scope upload
+
 # 启动工作台（http://127.0.0.1:8834/）、直播页（/live）与实时 WebSocket（ws://127.0.0.1:8834/v1/realtime/video）
 python run.py serve --open
 
-# 或通过命令行直接生成单条口型同步视频
+# 使用内置测试样例快速验证指定预设（也可通过 --config 传入自定义 JSON）
+python run.py infer --preset rtx4090_720p_square --example hanfu_star_eyes
+
+# 或使用自定义人像、语音与提示词直接生成单条口型同步视频
 python run.py infer --image portrait.png --audio speech.wav \
   --prompt "她开心地对着镜头挥手，露出灿烂的大笑，眼睛弯成月牙。"
 ```
 
-后续启动时，Windows 可直接运行 `launch.bat`，Linux 运行 `bash launch.sh --serve`。如需局域网访问请仅在受信任网络加 `--host 0.0.0.0`。
+不同显卡档位的默认方案、备选预设与内置样例清单请查阅 [**`docs/configs.md`**](docs/configs.md)。后续启动时，Windows 可直接运行 `launch.bat`，Linux 运行 `bash launch.sh --serve`。如需局域网访问请仅在受信任网络加 `--host 0.0.0.0`。
 
 <details>
 <summary><b>模型权重来源、自定义存储路径（<code>JOI_MODEL_ROOT</code>）、校验与离线部署</b></summary>
@@ -261,7 +290,7 @@ python run.py infer --image portrait.png --audio speech.wav \
 
 **1. 模型推理服务（`$setup-joi-avatar-turbo`）**
 
-> 请读取 `skills/setup-joi-avatar-turbo/SKILL.md`，在单张 GPU 上安装并启动 Joi C1-Avatar Turbo，使用 `upload` 模式和默认 540p 输出。先检查环境、磁盘空间和已有文件，安装依赖、准备权重并校验 SHA-256 与 CUDA。通过本地服务用 `portrait.png` 和 `speech.wav` 生成一段视频，完整解码并核对音频、帧数和输出分辨率。通过后在后台启动工作台服务，检查健康状态、就绪状态、首页、直播页与 WebSocket 接口。返回工作台和直播页链接、供 DSH 插件接入的实时 WebSocket 地址（`ws://<host>:<port>/v1/realtime/video`）、进程 PID、停止命令、MP4 与报告路径、生成帧率及峰值显存。如遇失败请指出具体步骤；需要权限访问时提醒我在本机登录。
+> 请读取 `skills/setup-joi-avatar-turbo/SKILL.md`，在单张 GPU 上安装并启动 Joi C1-Avatar Turbo，使用 `upload` 模式与对应显卡的默认档位（RTX 4090 默认方图 720×720 `recavsr720`；如需要横/竖长图 16:9 / 9:16 请显式使用 `--profile sr528`）。先检查环境、磁盘空间和已有文件，安装依赖、准备权重并校验 SHA-256 与 CUDA。通过本地服务用 `portrait.png` 和 `speech.wav` 生成一段视频，完整解码并核对音频、帧数和输出分辨率。通过后在后台启动工作台服务，检查健康状态、就绪状态、首页、直播页与 WebSocket 接口。返回工作台和直播页链接、供 DSH 插件接入的实时 WebSocket 地址（`ws://<host>:<port>/v1/realtime/video`）、进程 PID、停止命令、MP4 与报告路径、生成帧率及峰值显存。如遇失败请指出具体步骤；需要权限访问时提醒我在本机登录。
 
 ```bash
 python skills/setup-joi-avatar-turbo/scripts/bootstrap.py plan --scope upload

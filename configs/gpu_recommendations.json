@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "gpu_tiers": [
+    {
+      "id": "rtx_4090",
+      "label": {
+        "zh": "RTX 4090 / 4090 D (24 GB, SM89)",
+        "en": "RTX 4090 / 4090 D (24 GB, SM89)"
+      },
+      "match": {
+        "name_regex": "\\bRTX\\s*4090(?:\\s*D)?\\b"
+      },
+      "default": "rtx4090_720p_square",
+      "alternatives": [
+        {
+          "preset": "rtx4090_540p_rect",
+          "when": {
+            "zh": "需要输出 16:9 横屏或 9:16 竖屏长图，或追求更高帧率（~29 FPS）",
+            "en": "Need 16:9 landscape or 9:16 portrait output, or higher FPS (~29 FPS)"
+          }
+        },
+        {
+          "preset": "native_448p_square",
+          "when": {
+            "zh": "需要免超分轻量方图（不下载 10 GiB ReCaVSR 权重，低显存占用）",
+            "en": "Lightweight native square without SR (skips 10 GiB ReCaVSR weights, lower VRAM)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rtx_50_16g",
+      "label": {
+        "zh": "RTX 50 系 16 GB（RTX 5080 / 5070 Ti, SM120）",
+        "en": "RTX 50-series 16 GB (RTX 5080 / 5070 Ti, SM120)"
+      },
+      "match": {
+        "rtx_50_series": true,
+        "vram_gb_max": 16.5
+      },
+      "default": "rtx50_16g_540p",
+      "alternatives": [
+        {
+          "preset": "native_448p_square",
+          "when": {
+            "zh": "偏好方图原生直出 448×448（无超分，更省显存与延迟）",
+            "en": "Prefer native 448x448 square without SR (even lower VRAM and latency)"
+          }
+        },
+        {
+          "preset": "native_352p",
+          "when": {
+            "zh": "极限低显存 / 最低延迟调试（原生 352p，无超分）",
+            "en": "Minimum VRAM / lowest-latency native 352p without SR"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rtx_5090_d",
+      "label": {
+        "zh": "RTX 5090 D (32 GB, SM120, 2375 TOPS)",
+        "en": "RTX 5090 D (32 GB, SM120, 2375 TOPS)"
+      },
+      "match": {
+        "name_regex": "\\bRTX\\s*5090\\s*D\\b"
+      },
+      "default": "rtx5090d_720p",
+      "alternatives": [
+        {
+          "preset": "native_448p_square",
+          "when": {
+            "zh": "免下载 ReCaVSR-5B 权重，原生 448×448 极速方图（无超分，29+ FPS）",
+            "en": "Skip ReCaVSR-5B weights with ultra-fast native 448x448 square (no SR, 29+ FPS)"
+          }
+        },
+        {
+          "preset": "native_352p",
+          "when": {
+            "zh": "免下载 ReCaVSR-5B 权重，原生 352p 全画幅最低延迟调试（无超分，29+ FPS）",
+            "en": "Skip ReCaVSR-5B weights with lowest-latency full-aspect native 352p (no SR, 29+ FPS)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rtx_5090",
+      "label": {
+        "zh": "RTX 5090 (32 GB, SM120, 3352 TOPS)",
+        "en": "RTX 5090 (32 GB, SM120, 3352 TOPS)"
+      },
+      "match": {
+        "name_regex": "\\bRTX\\s*5090\\b(?!\\s*D\\b)"
+      },
+      "default": "rtx5090_720p_full",
+      "alternatives": [
+        {
+          "preset": "rtx5090d_720p",
+          "when": {
+            "zh": "追求更高帧率余量与更低延迟（720p 全画幅，5090 D 实时调度 + NVENC，27+ FPS）",
+            "en": "Higher FPS headroom and lower latency (full-aspect 720p, 5090 D schedule + NVENC, 27+ FPS)"
+          }
+        },
+        {
+          "preset": "native_448p_square",
+          "when": {
+            "zh": "免下载 ReCaVSR-5B 权重，原生 448×448 极速方图（无超分，29+ FPS）",
+            "en": "Skip ReCaVSR-5B weights with ultra-fast native 448x448 square (no SR, 29+ FPS)"
+          }
+        },
+        {
+          "preset": "native_352p",
+          "when": {
+            "zh": "免下载 ReCaVSR-5B 权重，原生 352p 全画幅最低延迟调试（无超分，29+ FPS）",
+            "en": "Skip ReCaVSR-5B weights with lowest-latency full-aspect native 352p (no SR, 29+ FPS)"
+          }
+        }
+      ]
+    }
+  ],
+  "fallback_default": "rtx4090_540p_rect"
+}

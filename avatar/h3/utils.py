@@ -126,7 +126,9 @@ def prepare_anchors(
 
 
 def load_safetensors(path: str | Path, key_filter: Callable[[str], bool] | None = None) -> dict[str, torch.Tensor]:
-    """Read one safetensors file or shard directory on CPU."""
+    """Read one safetensors file or shard directory on CPU (parallel across shards)."""
+    from concurrent.futures import ThreadPoolExecutor
+
     path = Path(path)
     if path.is_file():
         if path.suffix != ".safetensors":
@@ -139,15 +141,26 @@ def load_safetensors(path: str | Path, key_filter: Callable[[str], bool] | None 
     else:
         raise FileNotFoundError(path)
 
-    state = {}
-    for file in files:
+    def _read_one(file: Path) -> tuple[Path, dict[str, torch.Tensor]]:
+        part: dict[str, torch.Tensor] = {}
         with safe_open(file, framework="pt", device="cpu") as handle:
             for key in handle.keys():
                 if key_filter is not None and not key_filter(key):
                     continue
-                if key in state:
-                    raise ValueError(f"duplicate tensor key {key!r} in {file}")
-                state[key] = handle.get_tensor(key)
+                part[key] = handle.get_tensor(key)
+        return file, part
+
+    state: dict[str, torch.Tensor] = {}
+    if len(files) > 1:
+        with ThreadPoolExecutor(max_workers=min(8, len(files))) as pool:
+            parts = list(pool.map(_read_one, files))
+    else:
+        parts = [_read_one(files[0])]
+    for file, part in parts:
+        for key, tensor in part.items():
+            if key in state:
+                raise ValueError(f"duplicate tensor key {key!r} in {file}")
+            state[key] = tensor
     return state
 
 

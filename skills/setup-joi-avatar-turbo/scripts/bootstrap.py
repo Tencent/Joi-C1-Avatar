@@ -395,16 +395,28 @@ def install(root, system):
     return python
 
 
-PROFILE_CHOICES = ("sr528", "h3only352", "recavsr720")
+PROFILE_CHOICES = ("sr528", "h3only352", "h3only448", "recavsr720")
 DEFAULT_PROFILE = "sr528"
 
 
 def needs(assets, args):
     from h3_runtime_opt import select_h3_352_route
-    from profiles import is_rtx_5090_d, resolve_recavsr720_mode, resolve_video_codec, schedule
+    from profiles import (
+        default_profile_for_gpu,
+        is_rtx_4090,
+        is_rtx_5090_d,
+        is_square_only_mode,
+        resolve_profile,
+        resolve_recavsr720_mode,
+        resolve_video_codec,
+        schedule,
+    )
     assets.setup_sys_path()
     from avatar.h3.prompt_cpu import resolve_qwen_cpu_plan
 
+    gpu_spec = detect_gpu_spec()
+    if args.profile is None:
+        args.profile = resolve_profile(None, gpu_name=gpu_spec["name"])
     scopes = ("demo", "upload") if args.scope == "all" else (args.scope,)
     status = assets.inventory()
     skip_quicksr = args.profile != "sr528"
@@ -424,7 +436,6 @@ def needs(assets, args):
     size = sum(status["sizes"][group].get(n, 0) for group, items in missing.items() for n in items)
     if not status["has_local_shard"] and assets.VISION in missing.get("qwen", []):
         size += 3270697008
-    gpu_spec = detect_gpu_spec()
     route = select_h3_352_route(
         args.profile,
         capability=gpu_spec["capability_tuple"],
@@ -432,10 +443,12 @@ def needs(assets, args):
         total_memory_bytes=gpu_spec["total_memory_bytes"],
         is_windows=platform.system() == "Windows",
     )
+    gpu_is_4090 = is_rtx_4090(gpu_spec["name"])
     supports_recavsr720 = bool(
-        route["is_rtx_50_series"]
-        and (gpu_spec["total_memory_bytes"] or 0) >= int(28 * 2**30)
+        (route["is_rtx_50_series"] and (gpu_spec["total_memory_bytes"] or 0) >= int(28 * 2**30))
+        or gpu_is_4090
     )
+    square_only = is_square_only_mode(args.profile, gpu_name=gpu_spec["name"])
     gpu_summary = {
         "name": gpu_spec["name"],
         "compute_capability": gpu_spec["compute_capability"],
@@ -444,6 +457,7 @@ def needs(assets, args):
         "vram_free_gib": gpu_spec["vram_free_gib"],
         "is_rtx_50_series": route["is_rtx_50_series"],
         "is_rtx_5090_d": is_rtx_5090_d(gpu_spec["name"]),
+        "is_rtx_4090": gpu_is_4090,
         "vram_le_16g": route["vram_le_16g"],
         "supports_recavsr720": supports_recavsr720,
         "probe_source": gpu_spec["probe_source"],
@@ -451,8 +465,10 @@ def needs(assets, args):
     inference_route = {
         "route": route["route"],
         "profile": args.profile,
+        "default_profile": default_profile_for_gpu(gpu_name=gpu_spec["name"]),
         "recommended_profile": args.profile,
         "supports_recavsr720": supports_recavsr720,
+        "square_only": square_only,
         "h3_quantization": route["h3_quantization"],
         "h3_nvfp4": route["h3_nvfp4"],
         "h3_50series_p0": route["h3_50series_p0"],
@@ -569,6 +585,7 @@ def smoke(root, args):
                         audio=encode(args.audio),
                         duration=None if args.audio else 3,
                         prompt=args.prompt,
+                        profile=args.profile,
                     ),
                 )
                 job.update(sample=prep["sample"], cache_dir=prep["cache_dir"])
@@ -661,7 +678,7 @@ def smoke(root, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("plan", "install", "prepare", "verify", "smoke", "setup", "serve", "health")
+        "action", choices=("plan", "install", "prepare", "verify", "bench-cpu", "smoke", "setup", "serve", "health")
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument(
@@ -674,7 +691,7 @@ def main():
     )
     parser.add_argument("--scope", choices=("demo", "all", "upload"), default="upload")
     parser.add_argument("--case", choices=("01", "04", "09", "12"), default="04")
-    parser.add_argument("--profile", choices=PROFILE_CHOICES, default=DEFAULT_PROFILE)
+    parser.add_argument("--profile", choices=PROFILE_CHOICES, default=None)
     parser.add_argument("--image", type=Path)
     parser.add_argument("--audio", type=Path)
     parser.add_argument("--prompt", default="")
@@ -840,6 +857,16 @@ def main():
             args.case,
         ]
         os.execv(sys.executable, cmd)
+    if args.action == "bench-cpu":
+        if str(root) not in sys.path:
+            sys.path.insert(0, str(root))
+        from avatar.h3.prompt_cpu import benchmark_qwen_cpu_backends
+
+        report = benchmark_qwen_cpu_backends()
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if not report.get("ok"):
+            raise SystemExit(1)
+        return
     if args.action == "verify":
         for scope in scopes:
             cmd = [

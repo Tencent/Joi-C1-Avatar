@@ -21,6 +21,7 @@ from profiles import (
     SHA_QUICKSR,
     SHA_TAEH3,
     TAEH3_NAME,
+    resolve_profile,
     resolve_recavsr_dir,
 )
 from bundle_paths import MODELS_DIR, H3_MODEL_DIR, CACHE_DIR, GGUF_PATH, MODEL_ROOT, setup_sys_path
@@ -517,8 +518,13 @@ def main():
     parser.add_argument(
         "--profile",
         choices=tuple(PROFILES),
-        default=DEFAULT_PROFILE,
-        help="Turbo profile (sr528: 352p + QuickSRNet 1.5x -> 528p; h3only352: native 352p; recavsr720: RTX 5090 720p via ReCaVSR-5B)",
+        default=None,
+        help=(
+            "Turbo profile (RTX 4090 defaults to recavsr720 square 720p via ReCaVSR-5B; "
+            "sr528: 352p + QuickSRNet 1.5x -> 528p for non-4090 or 4090 rectangular 16:9/9:16; "
+            "h3only448: native 448x448 square without SR for 4090 & 50-series 16 GB; "
+            "h3only352: native 352p; recavsr720: 720p via ReCaVSR-5B)"
+        ),
     )
     parser.add_argument(
         "--upstream-only",
@@ -532,6 +538,16 @@ def main():
             parser.error("--upstream-only requires prepare or verify")
         print(json.dumps(inventory(), indent=2, ensure_ascii=False))
         return
+    if args.profile is None:
+        detected_gpu_name = None
+        if not args.upstream_only:
+            try:
+                from h3_runtime_opt import detect_gpu_info
+
+                _, detected_gpu_name, _ = detect_gpu_info(0)
+            except Exception:
+                detected_gpu_name = None
+        args.profile = resolve_profile(None, gpu_name=detected_gpu_name)
     skip_quicksr = args.profile != "sr528"
     if args.mode == "prepare":
         prepare(args.scope, args.case, upstream_only=args.upstream_only, profile=args.profile)

@@ -31,6 +31,7 @@ __pycache__/
 *.npz
 *.mp4
 *.wav
+!examples/audio/*.wav
 *.log
 /inputs/
 /checkpoints/

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "native_352p",
+  "aliases": ["352", "352p", "h3only352"],
+  "title": {
+    "zh": "原生 352p 直出（无超分 · 最低显存与延迟）",
+    "en": "Native 352p (No SR · Minimum VRAM & Latency)"
+  },
+  "summary": {
+    "zh": "关闭超分，H3 主干原生直出 352p（640×352 / 352×640 / 352×352），适合极限低显存或快速验证口型与提示词。",
+    "en": "Disables super-resolution and outputs native H3 352p (640x352 / 352x640 / 352x352) for minimal VRAM or fast prompt/lip-sync iteration."
+  },
+  "pipeline": {
+    "profile": "h3only352",
+    "size": 352,
+    "sr": null,
+    "square_only": false,
+    "schedule": {
+      "skip_s0": [4, 6, 8, 11, 12, 18],
+      "reuse": 32,
+      "clean": 3,
+      "history": 2,
+      "sink": 1
+    }
+  },
+  "runtime": {
+    "h3_quant": "auto",
+    "p0_low_vram": "auto",
+    "video_codec": "x264"
+  },
+  "weight_groups": ["core"],
+  "expected": {
+    "aspects": ["16:9", "9:16", "1:1"],
+    "resolution": "640×352 / 352×640 / 352×352",
+    "fps": "29+ FPS",
+    "vram": "~10–13 GiB"
+  },
+  "examples": ["stage_singing_16x9", "shenlubai_wave_9x16", "hanfu_star_eyes"]
+}

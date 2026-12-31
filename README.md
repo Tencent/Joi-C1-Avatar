@@ -30,6 +30,7 @@
 
 ## 📣 Latest News
 
+- **[2026-12]** Added **per-GPU real-time JSON presets & bundled test examples** (see [**`docs/configs.md`**](docs/configs.md)). Upgraded **CPU text-encoder (Qwen3-VL-32B) acceleration & multi-layer conditioning cache**
 - **[2026-12]** Open-sourced **Joi C1-Avatar Turbo** inference runtime and weights ([`tencent/Joi-C1-Avatar`](https://huggingface.co/tencent/Joi-C1-Avatar)), together with the local Studio / Live WebSocket service, CPU-only **DSH Desktop Voice Avatar Companion** (`assistant/`), and one-click AI setup skills (`$setup-joi-avatar-turbo`, `$setup-joi-avatar-dsh`).
 - **[2026-12]** Published our technical report: *Joi C1: Real-Time Causal Streaming Avatar Generation and Full-Duplex Interactive Intelligence* ([arXiv:2612.35768](https://arxiv.org/abs/2612.35768)).
 
@@ -95,7 +96,7 @@ From stylized 3D/anime characters and cartoon pets to photorealistic stage singi
 -->
 
 <p align="center">
-  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 4090 Turbo (540p) — Stylized avatar comparison"></a>
+  <a href="https://joi.qq.com/#tiers"><img src="docs/gallery/tier_compare_stylized.webp" width="90%" alt="Pro (1080p) · Standard (1080p) · 5090 Turbo (720p) · 4090 Turbo (720p) — Stylized avatar comparison"></a>
 </p>
 
 <p align="center">
@@ -107,7 +108,7 @@ From stylized 3D/anime characters and cartoon pets to photorealistic stage singi
 <details>
 <summary><b>Direct links to 6 curated multi-tier clips (1:1 &amp; 16:9)</b></summary>
 
-| Clip | Aspect | Pro (1080p) | Standard (1080p) | 4090 Turbo (540p) |
+| Clip | Aspect | Pro (1080p) | Standard (1080p) | 4090 Turbo (720p 1:1 / 540p 16:9) |
 | --- | :---: | :---: | :---: | :---: |
 | Star Eyes · Surprised Hanfu | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/hanfu_02_star_eyes_4090.mp4) |
 | Imp Horns · Bat Wings Catgirl | 1:1 | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_pro.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_standard.mp4) | [▶ Watch](https://joi.qq.com/assets/tiers/catgirl_01_devil_4090.mp4) |
@@ -125,9 +126,27 @@ This repository open-sources **Joi C1-Avatar Turbo** for consumer GPUs, alongsid
 
 | Model | GPU configuration | Resolution | Generation speed | Availability |
 | --- | --- | --- | --- | --- |
-| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50-series (≥ 16 GB) | **360p → 540p** | Real-time (**29 fps**) | Open-source (this repo) |
+| **Joi C1-Avatar Turbo** | 1 × RTX 4090 / 50-series (≥ 16 GB) | **360p → 720p** | Real-time (**24–29 fps**) | Open-source (this repo) |
 | **Joi C1-Avatar** (Standard) | 1 × H800 / H100 / H200 | **360p → 720p** (requires Joi-Refiner) | Real-time (**25 fps**) | Coming soon |
 | **Joi C1-Avatar Pro** | Cloud service | High-definition | Real-time | Coming soon |
+
+See [**`docs/configs.md`**](docs/configs.md) for the complete per-GPU real-time preset guide (**RTX 4090 / 4090 D**, **RTX 50-series 16 GB**, **RTX 5090 D**, and **RTX 5090**), standalone JSON configs, and bundled test examples (or run `python run.py presets` to auto-detect your GPU).
+
+<!-- BEGIN:PRESET_MATRIX -->
+<details>
+<summary><b>Per-GPU real-time preset quick table (RTX 4090 / 50-series 16 GB / 5090 D / 5090) &amp; test commands</b></summary>
+
+Only real-time (≥ 24 FPS) presets are listed below. See [**`docs/configs.md`**](docs/configs.md) for full JSON parameters, VRAM notes, and all bundled examples, or run `python run.py presets` to auto-detect your GPU.
+
+| GPU Tier | Default Real-Time Preset | Output & Speed | Same-GPU Real-Time Alternatives | Quick Test Command |
+| --- | --- | --- | --- | --- |
+| **RTX 4090 / 4090 D (24 GB, SM89)** | [`rtx4090_720p_square`](configs/presets/rtx4090_720p_square.json) | 720×720 · 24–27 FPS | [`rtx4090_540p_rect`](configs/presets/rtx4090_540p_rect.json) (Need 16:9 landscape or 9:16 portrait output, or higher FPS (~29 FPS)); [`native_448p_square`](configs/presets/native_448p_square.json) (Lightweight native square without SR (skips 10 GiB ReCaVSR weights, lower VRAM)) | `python run.py infer --preset rtx4090_720p_square --example hanfu_star_eyes` |
+| **RTX 50-series 16 GB (RTX 5080 / 5070 Ti, SM120)** | [`rtx50_16g_540p`](configs/presets/rtx50_16g_540p.json) | 960×528 / 528×960 / 528×528 · 26–29 FPS | [`native_448p_square`](configs/presets/native_448p_square.json) (Prefer native 448x448 square without SR (even lower VRAM and latency)); [`native_352p`](configs/presets/native_352p.json) (Minimum VRAM / lowest-latency native 352p without SR) | `python run.py infer --preset rtx50_16g_540p --example stage_singing_16x9` |
+| **RTX 5090 D (32 GB, SM120, 2375 TOPS)** | [`rtx5090d_720p`](configs/presets/rtx5090d_720p.json) | 1280×720 / 720×1280 / 720×720 · 27.1 FPS steady (640.2 ms median chunk) | [`native_448p_square`](configs/presets/native_448p_square.json) (Skip ReCaVSR-5B weights with ultra-fast native 448x448 square (no SR, 29+ FPS)); [`native_352p`](configs/presets/native_352p.json) (Skip ReCaVSR-5B weights with lowest-latency full-aspect native 352p (no SR, 29+ FPS)) | `python run.py infer --preset rtx5090d_720p --example hanfu_star_eyes` |
+| **RTX 5090 (32 GB, SM120, 3352 TOPS)** | [`rtx5090_720p_full`](configs/presets/rtx5090_720p_full.json) | 1280×720 / 720×1280 / 720×720 · 25–27 FPS steady (Full-44L) | [`rtx5090d_720p`](configs/presets/rtx5090d_720p.json) (Higher FPS headroom and lower latency (full-aspect 720p, 5090 D schedule + NVENC, 27+ FPS)); [`native_448p_square`](configs/presets/native_448p_square.json) (Skip ReCaVSR-5B weights with ultra-fast native 448x448 square (no SR, 29+ FPS)); [`native_352p`](configs/presets/native_352p.json) (Skip ReCaVSR-5B weights with lowest-latency full-aspect native 352p (no SR, 29+ FPS)) | `python run.py infer --preset rtx5090_720p_full --example hanfu_star_eyes` |
+
+</details>
+<!-- END:PRESET_MATRIX -->
 
 <a id="architecture"></a>
 ## 🧩 Architecture & Components
@@ -138,8 +157,9 @@ Joi C1-Avatar uses a unified **causal chunk-by-chunk streaming architecture**: a
 
 | Component | Role |
 | --- | --- |
-| **Inference Engine** ([`run.py`](run.py), [`scripts/`](scripts/)) | Single-GPU causal streaming runtime (W4A8 / on-the-fly NVFP4 on ≤ 16 GB RTX 50-series, FlashAttention auto-selection `FA4 → FA3 → FA2 → SDPA`, `TAEH3` decoder, and lightweight `1.5×` SR). |
-| **Local Studio & Live WebSocket** ([`scripts/serve_turbo.py`](scripts/serve_turbo.py), [`docs/service.md`](docs/service.md)) | Browser Studio (`/`), continuous interactive Live player (`/live`), and real-time streaming WebSocket (`/v1/realtime/video`) with live speech and prompt updates. |
+| **Inference Engine** ([`run.py`](run.py), [`scripts/`](scripts/), [`configs/`](docs/configs.md)) | Single-GPU causal streaming runtime (W4A8 / on-the-fly NVFP4 on RTX 50-series, FlashAttention auto-selection `FA4 → FA3 → FA2 → SDPA`, `TAEH3` decoder, `ReCaVSR-5B` 720p SR, and lightweight `1.5×` `sr528` SR), driven by standalone per-GPU JSON presets ([`docs/configs.md`](docs/configs.md)). |
+| **CPU Text Encoder & Conditioning Cache** ([`avatar/h3/prompt_cpu.py`](avatar/h3/prompt_cpu.py), [`avatar/h3/prompt_cpu_amd.py`](avatar/h3/prompt_cpu_amd.py), [`avatar/h3/prompt_cache.py`](avatar/h3/prompt_cache.py)) | Resident CPU Qwen3-VL-32B acceleration with automatic ISA/topology routing (Intel AMX / AVX-512 oneDNN `u8s8` VNNI, AMD Zen3 native AVX2 `W4A16`, 2-socket NUMA `TP=2`, and `bench-cpu` fallback gate), plus SQLite WAL `FeatureCache`, Prefix-Trie rolling KV cache, and async disk-backed H3 Prefix KV caching. |
+| **Local Studio & Live WebSocket** ([`scripts/serve_turbo.py`](scripts/serve_turbo.py), [`docs/service.md`](docs/service.md)) | Browser Studio (`/`), continuous interactive Live player (`/live`), and real-time streaming WebSocket (`/v1/realtime/video`) with live speech/prompt updates, `/api/presets`, and one-click bundled test examples. |
 | **DSH Voice Companion** ([`assistant/`](assistant/README_en.md)) | Optional CPU-only floating avatar plugin for DeepSeek Harness (plus standalone browser mode `/avatar`) with Silero VAD, SenseVoice ASR, Mem0 memory, screen vision, and desktop control. |
 
 <a id="prompting"></a>
@@ -215,18 +235,27 @@ source .venv/bin/activate
 python run.py assets prepare --scope upload
 ```
 
-### 2. Launch Studio, Live Streaming, or CLI
+### 2. Inspect GPU presets & launch Studio, Live Streaming, or CLI
 
 ```bash
+# Inspect real-time presets recommended for your GPU (full reference in docs/configs.md)
+python run.py presets
+
+# (Optional) Benchmark CPU text-encoder backends (Intel VNNI / AMD Zen3 W4A16 / NUMA TP=2 / BF16 fallback)
+python skills/setup-joi-avatar-turbo/scripts/bootstrap.py bench-cpu --scope upload
+
 # Start Studio (http://127.0.0.1:8834/), Live (/live), and WebSocket (ws://127.0.0.1:8834/v1/realtime/video)
 python run.py serve --open
 
-# Or generate a lip-synced MP4 directly from the CLI
+# Quick smoke test with a GPU preset & bundled example (or pass a custom JSON via --config)
+python run.py infer --preset rtx4090_720p_square --example hanfu_star_eyes
+
+# Or generate a lip-synced MP4 directly from your own portrait, speech, and prompt
 python run.py infer --image portrait.png --audio speech.wav \
   --prompt "She waves happily at the camera with a bright smile, her eyes crinkling into crescents."
 ```
 
-For subsequent runs, use `launch.bat` on Windows or `bash launch.sh --serve` on Linux. Pass `--host 0.0.0.0` only on a trusted LAN.
+See [**`docs/configs.md`**](docs/configs.md) for all per-GPU real-time presets and bundled test examples. For subsequent runs, use `launch.bat` on Windows or `bash launch.sh --serve` on Linux. Pass `--host 0.0.0.0` only on a trusted LAN.
 
 <details>
 <summary><b>Model weights, custom directory (<code>JOI_MODEL_ROOT</code>), verification, and offline setup</b></summary>
@@ -261,7 +290,7 @@ Open this repository in any coding agent or skill-capable AI assistant and invok
 
 **1. Model inference service (`$setup-joi-avatar-turbo`)**
 
-> Read `skills/setup-joi-avatar-turbo/SKILL.md` and set up Joi C1-Avatar Turbo on one GPU using the upload scope and default 540p output. Check the environment, disk and existing files, install dependencies, prepare the weights and verify SHA-256 and CUDA. Generate a clip from `portrait.png` and `speech.wav` through the local service. Decode it fully and check audio, frame count and output resolution. Once it passes, start the studio in the background and check health, readiness, the home page, the live page and the WebSocket endpoint. Return the local studio/live links, real-time WebSocket URL (`ws://<host>:<port>/v1/realtime/video`) for the DSH plugin, PID, stop command, MP4 and report paths, generation fps and peak VRAM. Identify any failed step. If access is restricted, ask me to sign in locally.
+> Read `skills/setup-joi-avatar-turbo/SKILL.md` and set up Joi C1-Avatar Turbo on one GPU using the upload scope and the GPU's default profile (RTX 4090 defaults to square 720×720 `recavsr720`; pass `--profile sr528` if 16:9 / 9:16 rectangular output is required). Check the environment, disk and existing files, install dependencies, prepare the weights and verify SHA-256 and CUDA. Generate a clip from `portrait.png` and `speech.wav` through the local service. Decode it fully and check audio, frame count and output resolution. Once it passes, start the studio in the background and check health, readiness, the home page, the live page and the WebSocket endpoint. Return the local studio/live links, real-time WebSocket URL (`ws://<host>:<port>/v1/realtime/video`) for the DSH plugin, PID, stop command, MP4 and report paths, generation fps and peak VRAM. Identify any failed step. If access is restricted, ask me to sign in locally.
 
 ```bash
 python skills/setup-joi-avatar-turbo/scripts/bootstrap.py plan --scope upload

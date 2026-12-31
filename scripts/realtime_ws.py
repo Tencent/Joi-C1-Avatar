@@ -46,10 +46,13 @@ from avatar.h3.audio_conditioning import AudioConditioner
 from avatar.h3.conditioning import VideoConditioner
 from avatar.h3.dataset import (
     AUDIO_SAMPLE_RATE,
+    DataError,
     FPS,
     apply_resolution,
     frames_to_tensor,
+    orient_image,
     reference_resolution,
+    square_center_crop_resolution,
 )
 from avatar.h3.dis_splice import DEFAULT_DIS_TIMEOUT_S, dis_splice_bridge, linear_crossfade_bridge
 from avatar.h3.live_vae import TAEH3Decoder
@@ -69,6 +72,7 @@ from profiles import (
     QUICKSR_NAME,
     SHA44,
     SHA_QUICKSR,
+    is_square_only_mode,
     output_dimensions,
     resolve_recavsr720_mode,
     resolve_recavsr_dir,
@@ -788,7 +792,10 @@ class RealtimeRuntime:
             torch.cuda.set_device(0)
             if opt.ws_cuda_pool_gib is not None:
                 total_mem = torch.cuda.get_device_properties(0).total_memory
-                torch.cuda.set_per_process_memory_fraction(min(1.0, opt.ws_cuda_pool_gib * 2**30 / total_mem))
+                try:
+                    torch.cuda.set_per_process_memory_fraction(min(1.0, opt.ws_cuda_pool_gib * 2**30 / total_mem))
+                except Exception as exc:
+                    log.warning("set_per_process_memory_fraction(%.2f GiB) skipped: %s", opt.ws_cuda_pool_gib, exc)
             if os.name == "nt":
                 from torch._inductor import config as compiler
 
@@ -819,7 +826,7 @@ class RealtimeRuntime:
             )
             log.info(
                 "Loading RealtimeRuntime profile=%s attn=%s kv=%s varlen=%s kv_varlen=%s "
-                "video_dev=%s audio_dev=%s p0_50series=%s h3_nvfp4=%s sr=%s pool_gib=%s opt=%s",
+                "video_dev=%s audio_dev=%s p0_lowvram=%s h3_nvfp4=%s sr=%s pool_gib=%s opt=%s",
                 target_profile,
                 get_backend(),
                 kvcache_backend_name(),
@@ -841,13 +848,25 @@ class RealtimeRuntime:
                     )
                 ),
             )
-            self.elite = Packed44(checkpoint, opt=opt)
-            self.decoder = TAEH3Decoder(WGT_DIR / "taeh3.safetensors", microbatch=opt.h3_50series_p0)
-            self._sync_upscaler_locked(sr_mode)
-            self.video_cond = VideoConditioner(H3_MODEL_DIR / "vae", video_dev, default_cache())
-            self.audio_cond = AudioConditioner(H3_MODEL_DIR / "audio_vae", audio_dev, default_cache())
-            self.opt = opt
-            self.loaded_profile = target_profile
+            try:
+                self.elite = Packed44(checkpoint, opt=opt)
+                self.decoder = TAEH3Decoder(WGT_DIR / "taeh3.safetensors", microbatch=opt.h3_50series_p0)
+                gc.collect()
+                torch.cuda.empty_cache()
+                self._sync_upscaler_locked(sr_mode)
+                self.video_cond = VideoConditioner(H3_MODEL_DIR / "vae", video_dev, default_cache())
+                self.audio_cond = AudioConditioner(H3_MODEL_DIR / "audio_vae", audio_dev, default_cache())
+                self.opt = opt
+                self.loaded_profile = target_profile
+            except torch.cuda.OutOfMemoryError as exc:
+                self._unload_locked()
+                raise RuntimeError(
+                    f"CUDA out of memory while loading RealtimeRuntime for profile={target_profile}. "
+                    "Close background GPU apps to free VRAM or use profile='sr528' (540p)."
+                ) from exc
+            except Exception:
+                self._unload_locked()
+                raise
             gc.collect()
             torch.cuda.empty_cache()
             return self
@@ -1366,6 +1385,8 @@ def _encode_prefix_kv(
     *,
     video_channels: int | None = None,
     pin_memory: bool = True,
+    prefix_cache=None,
+    prefix_identity: str | None = None,
 ):
     from prefix import FP8KVCache, _call_quant_model_fn
 
@@ -1380,6 +1401,44 @@ def _encode_prefix_kv(
         dev = dit.proj_in.weight.device
     else:
         dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    pin = bool(pin_memory and dev.type == "cuda")
+
+    cache_key = None
+    if prefix_cache is not None and prefix_identity is not None:
+        from avatar.conditioning_cache import key_for, tensor_digest
+
+        cache_key = key_for(
+            "ws-h3-prefix-kv",
+            prefix_identity,
+            tensor_digest(prompt_embeds),
+            {name: tensor_digest(value) for name, value in sorted(prefix_pack.items()) if torch.is_tensor(value)},
+        )
+        hit = prefix_cache.read(cache_key)
+        if hit is not None:
+            saved, source = hit
+            try:
+                layers = []
+                attn = dit.transformer_blocks[0].attn
+                shape = (2, 1, len(prefix_pack["token_tags"]), attn.heads, attn.head_dim)
+                for i in range(len(dit.transformer_blocks)):
+                    host = saved[f"kv{i}"]
+                    scale = saved[f"scale{i}"]
+                    if (
+                        host.dtype != torch.uint8
+                        or host.shape != shape
+                        or scale.dtype != torch.float32
+                        or scale.shape != (2, 1, 1, 1, 1)
+                    ):
+                        raise ValueError("Incompatible H3 WS prefix cache")
+                    kv_host = host.view(torch.float8_e4m3fn)
+                    if pin:
+                        kv_host = kv_host.pin_memory()
+                    layers.append((kv_host, scale.to(dev)))
+                log.info("WS H3 Prefix KV cache hit (%s) tokens=%d", source, shape[2])
+                return layers
+            except (KeyError, ValueError, RuntimeError):
+                pass
+
     empty_v = torch.empty((1, int(video_channels), 0, 2, 2), device=dev)
     empty_a = torch.empty((2, 32, 0), device=dev)
     clean = torch.tensor(0.0)
@@ -1399,7 +1458,6 @@ def _encode_prefix_kv(
         update_cache=True,
     )
     layers = []
-    pin = bool(pin_memory and dev.type == "cuda")
     for layer in cache.layers.values():
         k, v, ks, vs = layer.entries.pop()
         host = torch.empty((2, 1, len(k), *k.shape[1:]), dtype=k.dtype, pin_memory=pin)
@@ -1407,6 +1465,13 @@ def _encode_prefix_kv(
         host[1, 0, : len(v)].copy_(v)
         scale = torch.tensor([ks, vs], device=dev).view(2, 1, 1, 1, 1)
         layers.append((host, scale))
+    if prefix_cache is not None and cache_key is not None:
+        values = {}
+        for i, (host, scale) in enumerate(layers):
+            values[f"kv{i}"] = host.view(torch.uint8)
+            values[f"scale{i}"] = scale.cpu()
+        writer = getattr(prefix_cache, "write_async", prefix_cache.write)
+        writer(cache_key, values)
     return layers
 
 
@@ -1421,11 +1486,31 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
     ring_chunks = int(os.getenv("JOI_SPLICE_RING_CHUNKS", str(DEFAULT_SPLICE_RING_CHUNKS)))
 
     # 1. Decode and condition the uploaded portrait image
-    with Image.open(io.BytesIO(sess.image_bytes)) as raw_img:
-        if raw_img.width * raw_img.height > 32_000_000 or max(raw_img.size) > 3 * min(raw_img.size):
-            raise ValueError("Image exceeds 32 MP or 3:1 aspect ratio limit")
-        rgb_img = raw_img.convert("RGB")
-    choice = reference_resolution(rgb_img.height, rgb_img.width, 768)
+    try:
+        gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    except Exception:
+        gpu_name = None
+    cfg = schedule(sess.profile, live=True, gpu_name=gpu_name)
+    square_only = is_square_only_mode(sess.profile, gpu_name=gpu_name)
+    try:
+        with Image.open(io.BytesIO(sess.image_bytes)) as raw_img:
+            if (
+                raw_img.width <= 0
+                or raw_img.height <= 0
+                or raw_img.width * raw_img.height > 32_000_000
+                or max(raw_img.size) > 3 * min(raw_img.size)
+            ):
+                raise ValueError("Image exceeds 32 MP or 3:1 aspect ratio limit")
+            rgb_img = orient_image(raw_img)
+    except (DataError, ValueError):
+        raise
+    except Exception as exc:
+        raise ValueError(f"Invalid portrait image: {exc}") from exc
+
+    if square_only:
+        choice = square_center_crop_resolution(rgb_img.height, rgb_img.width, cfg["size"])
+    else:
+        choice = reference_resolution(rgb_img.height, rgb_img.width, 768)
     frames = apply_resolution([rgb_img], choice, resample=Image.Resampling.LANCZOS)
     sess.ref_frames = frames
     ref_h, ref_w = frames[0].height, frames[0].width
@@ -1437,12 +1522,14 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
 
     prompt_fut = service._prompt_worker().submit(_encode_prompt_sync, sess.initial_prompt)
 
-    runtime.ensure_loaded(sess.profile)
+    try:
+        runtime.ensure_loaded(sess.profile)
+    except Exception:
+        prompt_fut.cancel()
+        raise
     opt = getattr(runtime, "opt", None) or load_h3_runtime_opt(profile=sess.profile)
     elite = runtime.elite
     dit = elite.dit
-    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
-    cfg = schedule(sess.profile, live=True, gpu_name=gpu_name)
     ar = elite.config["autoregressive"]
     train = elite.config["training"]
     visual_aug, audio_aug = train["imgvid_cond_noise_aug"], train["audio_cond_noise_aug"]
@@ -1465,8 +1552,8 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
             f"(v_latent.shape={tuple(v_latent.shape)})"
         )
 
-    # Target H3 latent dimensions (short side pinned to cfg["size"], including square) and output video dimensions
-    lh, lw = target_latent_hw(cfg["size"], ref_h, ref_w)
+    # Target H3 latent dimensions (short side pinned to cfg["size"], square-enforced on RTX 4090 recavsr720)
+    lh, lw = target_latent_hw(cfg["size"], ref_h, ref_w, force_square=square_only)
     aspect = "square" if lh == lw else "portrait" if lh > lw else "landscape"
     (out_h, out_w), _ = output_dimensions(sess.profile, aspect, (lh * 16, lw * 16))
 
@@ -1516,6 +1603,7 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
         "fps": FPS,
         "mime_type": muxer.mime_type,
         "profile": sess.profile,
+        "square_only": square_only,
         "render_width": out_w,
         "render_height": out_h,
         "skip_s0": list(cfg["skip_s0"]),
@@ -1585,6 +1673,27 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
     )
     init_prefix_pack = timeline.build_prefix_pack(init_tags, 0)
     pin_prefix = not opt.h3_unpin_prefix_kv
+    ws_prefix_cache = default_cache() if os.getenv("JOI_H3_PREFIX_CACHE", "1") == "1" else None
+    ws_prefix_identity = None
+    if ws_prefix_cache is not None:
+        from avatar.conditioning_cache import asset_version, key_for, tensor_digest
+
+        ws_prefix_code = asset_version(
+            Path(__file__),
+            Path(__file__).with_name("prefix.py"),
+            Path(__file__).parent / "elite44l" / "packed.py",
+            Path(__file__).parents[1] / "avatar" / "h3",
+        )
+        ws_prefix_identity = key_for(
+            "ws-h3-prefix-ctx",
+            SHA44,
+            ws_prefix_code,
+            torch.cuda.get_device_capability() if torch.cuda.is_available() else None,
+            visual_aug,
+            audio_aug,
+            video_channels,
+            {name: tensor_digest(v) for name, v in sorted(anchors.items()) if torch.is_tensor(v)},
+        )
     if opt.h3_50series_p0:
         for blk in dit.transformer_blocks:
             blk.adaln_proj.to("cuda")
@@ -1598,6 +1707,8 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
             audio_aug,
             video_channels=video_channels,
             pin_memory=pin_prefix,
+            prefix_cache=ws_prefix_cache,
+            prefix_identity=ws_prefix_identity,
         )
 
     scheduler = FlowMatchScheduler(elite.steps, elite.video_shift, final_step_size_scale=elite.final_step_size_scale)
@@ -1761,6 +1872,8 @@ def run_gpu_realtime_session(sess: _RealtimeSession, service, runtime: RealtimeR
                     audio_aug,
                     video_channels=video_channels,
                     pin_memory=pin_prefix,
+                    prefix_cache=ws_prefix_cache,
+                    prefix_identity=ws_prefix_identity,
                 )
             live_blocks.set_prefix(new_layers, reset=False)
             current_prompt_text = chosen["prompt"]
@@ -2259,11 +2372,39 @@ async def handle_realtime_ws(
     def _run_producer() -> None:
         try:
             runner(sess, service, active_runtime)
+        except torch.cuda.OutOfMemoryError as exc:
+            log.exception("WS session=%s CUDA OOM", sid)
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            sess.error = exc
+            sess.done_reason = "cuda_oom"
+            emit_event(
+                {
+                    "type": "error",
+                    "code": "cuda_oom",
+                    "message": (
+                        f"CUDA out of memory ({exc}). Close background GPU workloads to free VRAM "
+                        "or switch to profile='sr528' (540p)."
+                    ),
+                }
+            )
+        except (DataError, ValueError) as exc:
+            log.warning("WS session=%s invalid input: %s", sid, exc)
+            sess.error = exc
+            sess.done_reason = "invalid_input"
+            emit_event({"type": "error", "code": "invalid_image", "message": str(exc)})
         except Exception as exc:
             log.exception("WS session=%s producer failed", sid)
+            if "out of memory" in str(exc).lower() and torch.cuda.is_available():
+                gc.collect()
+                torch.cuda.empty_cache()
+                code = "cuda_oom"
+            else:
+                code = "runtime_error"
             sess.error = exc
-            sess.done_reason = "error"
-            emit_event({"type": "error", "code": "runtime_error", "message": f"{type(exc).__name__}: {exc}"})
+            sess.done_reason = code if code == "cuda_oom" else "error"
+            emit_event({"type": "error", "code": code, "message": f"{type(exc).__name__}: {exc}"})
         finally:
             sess.flow.drain()
             loop.call_soon_threadsafe(producer_done.set)

@@ -1,4 +1,4 @@
-"""Joi Avatar on one GPU. The default Turbo 352p profile (h3only352) targets RTX 4090."""
+"""Joi Avatar on one GPU. RTX 4090 defaults to square 720p (recavsr720); use --profile sr528 for 16:9/9:16."""
 
 import argparse
 import importlib
@@ -9,11 +9,16 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = {"serve": "serve_turbo", "infer": "infer_turbo", "assets": "turbo_assets"}
+    commands = {
+        "serve": "serve_turbo",
+        "infer": "infer_turbo",
+        "assets": "turbo_assets",
+        "presets": "config_registry",
+    }
     parser.add_argument(
         "command",
         choices=commands,
-        help="Local web service, finite clip, or model setup",
+        help="Local web service, finite clip, model setup, or GPU preset list",
     )
     parser.epilog = "Use python run.py COMMAND --help to list its options. Set JOI_MODEL_ROOT for Turbo."
     if len(sys.argv) == 1:

@@ -122,19 +122,28 @@ def _get_int8_convrot_custom_op():
 class CompilableINT8ConvRotLinear(nn.Module):
     """Drop-in nn.Linear replacement using W8A8 INT8-ConvRot-256 via torch custom_op."""
 
-    def __init__(self, orig: nn.Linear):
+    def __init__(self, orig: nn.Linear, *, device: str | torch.device | None = None):
         super().__init__()
         from comfy_kitchen.backends import cuda as ck_cuda
 
+        if not hasattr(ck_cuda, "int8_linear") or not hasattr(ck_cuda, "quantize_int8_convrot_weight"):
+            raise RuntimeError(
+                "comfy-kitchen W8A8 INT8-ConvRot CUDA kernels are unavailable; "
+                "reinstall comfy-kitchen==0.2.43 or set JOI_RECAVSR_QUANT=bf16."
+            )
         self._op = _get_int8_convrot_custom_op()
         self.in_features = int(orig.in_features)
         self.out_features = int(orig.out_features)
-        w = orig.weight.detach().to(torch.bfloat16).contiguous()
+        target_dev = torch.device(device) if device is not None else orig.weight.device
+        w = orig.weight.detach().to(device=target_dev, dtype=torch.bfloat16).contiguous()
         wq, ws = ck_cuda.quantize_int8_convrot_weight(w, 256)
+        del w
         self.register_buffer("w_q", wq.contiguous())
         self.register_buffer("w_s", ws.float().reshape(-1, 1).contiguous())
         if orig.bias is not None:
-            self.register_buffer("bias", orig.bias.detach().to(torch.bfloat16).contiguous())
+            self.register_buffer(
+                "bias", orig.bias.detach().to(device=target_dev, dtype=torch.bfloat16).contiguous()
+            )
         else:
             self.register_buffer("bias", None)
 
@@ -145,21 +154,25 @@ class CompilableINT8ConvRotLinear(nn.Module):
 class CompilableNVFP4Linear(nn.Module):
     """Drop-in nn.Linear replacement using Blackwell SM120 cuBLASLt NVFP4 via torch custom_op."""
 
-    def __init__(self, orig: nn.Linear):
+    def __init__(self, orig: nn.Linear, *, device: str | torch.device | None = None):
         super().__init__()
         from comfy_kitchen.backends import cuda as ck_cuda
 
         self._op = _get_nvfp4_custom_op()
         self.in_features = int(orig.in_features)
         self.out_features = int(orig.out_features)
-        w = orig.weight.detach().to(torch.bfloat16).contiguous()
+        target_dev = torch.device(device) if device is not None else orig.weight.device
+        w = orig.weight.detach().to(device=target_dev, dtype=torch.bfloat16).contiguous()
         w_ts = (w.abs().amax().float() * _NVFP4_SCALE_DIV).clamp_(min=1e-12)
         w_q, w_bs = ck_cuda.quantize_nvfp4(w, w_ts, pad_16x=False)
+        del w
         self.register_buffer("w_qdata", w_q.contiguous())
         self.register_buffer("w_block_scale", w_bs.contiguous())
         self.register_buffer("w_tensor_scale", w_ts.contiguous())
         if orig.bias is not None:
-            self.register_buffer("bias", orig.bias.detach().to(torch.bfloat16).contiguous())
+            self.register_buffer(
+                "bias", orig.bias.detach().to(device=target_dev, dtype=torch.bfloat16).contiguous()
+            )
         else:
             self.register_buffer("bias", None)
 
@@ -167,7 +180,12 @@ class CompilableNVFP4Linear(nn.Module):
         return self._op(x, self.w_qdata, self.w_block_scale, self.w_tensor_scale, self.bias)
 
 
-def patch_wan_blocks_compilable_nvfp4(blocks: nn.ModuleList, *, fuse_qkv: bool = False) -> int:
+def patch_wan_blocks_compilable_nvfp4(
+    blocks: nn.ModuleList,
+    *,
+    fuse_qkv: bool = False,
+    device: str | torch.device | None = None,
+) -> int:
     """Convert Wan2.2-5B DiT linear layers to compilable Blackwell NVFP4."""
     if fuse_qkv:
         for blk in blocks:
@@ -179,12 +197,17 @@ def patch_wan_blocks_compilable_nvfp4(blocks: nn.ModuleList, *, fuse_qkv: bool =
             if isinstance(mod, nn.Linear) and mod.in_features % 256 == 0 and mod.out_features % 16 == 0:
                 parent_name, _, attr = name.rpartition(".")
                 parent = blk.get_submodule(parent_name) if parent_name else blk
-                setattr(parent, attr, CompilableNVFP4Linear(mod))
+                setattr(parent, attr, CompilableNVFP4Linear(mod, device=device))
                 n += 1
     return n
 
 
-def patch_wan_blocks_compilable_int8_convrot(blocks: nn.ModuleList, *, fuse_qkv: bool = False) -> int:
+def patch_wan_blocks_compilable_int8_convrot(
+    blocks: nn.ModuleList,
+    *,
+    fuse_qkv: bool = False,
+    device: str | torch.device | None = None,
+) -> int:
     """Convert Wan2.2-5B DiT linear layers to compilable W8A8 INT8-ConvRot-256."""
     if fuse_qkv:
         for blk in blocks:
@@ -196,7 +219,7 @@ def patch_wan_blocks_compilable_int8_convrot(blocks: nn.ModuleList, *, fuse_qkv:
             if isinstance(mod, nn.Linear) and mod.in_features % 256 == 0 and mod.out_features % 16 == 0:
                 parent_name, _, attr = name.rpartition(".")
                 parent = blk.get_submodule(parent_name) if parent_name else blk
-                setattr(parent, attr, CompilableINT8ConvRotLinear(mod))
+                setattr(parent, attr, CompilableINT8ConvRotLinear(mod, device=device))
                 n += 1
     return n
 
@@ -286,29 +309,63 @@ class ReCaVSR720Upscaler:
                 "Run `python run.py assets prepare --scope upload --profile recavsr720`."
             )
 
-        self.model = load_model(self.model_dir, device=self.device)
+        self.model = None
+        self.vae = None
+        self.prompt = None
         self.patched_linears = 0
-        if self.quant == "int8_convrot":
-            self.patched_linears = patch_wan_blocks_compilable_int8_convrot(
-                self.model.blocks, fuse_qkv=self.fuse_qkv
-            )
-        elif self.quant == "nvfp4":
-            self.patched_linears = patch_wan_blocks_compilable_nvfp4(
-                self.model.blocks, fuse_qkv=self.fuse_qkv
-            )
-        elif self.fuse_qkv:
-            for blk in self.model.blocks:
-                if hasattr(blk, "attn1") and hasattr(blk.attn1, "fuse_projections"):
-                    blk.attn1.fuse_projections()
+        try:
+            # Stream per-linear quantization from CPU -> CUDA when using INT8/NVFP4 to avoid
+            # spiking ~9.6 GiB of BF16 weights on 24 GB GPUs (RTX 4090) alongside H3 W4A8.
+            stream_quant_from_cpu = self.device.type == "cuda" and self.quant in ("int8_convrot", "nvfp4")
+            load_dev = "cpu" if stream_quant_from_cpu else self.device
+            self.model = load_model(self.model_dir, device=load_dev)
+            if self.quant == "int8_convrot":
+                self.patched_linears = patch_wan_blocks_compilable_int8_convrot(
+                    self.model.blocks,
+                    fuse_qkv=self.fuse_qkv,
+                    device=self.device if stream_quant_from_cpu else None,
+                )
+            elif self.quant == "nvfp4":
+                self.patched_linears = patch_wan_blocks_compilable_nvfp4(
+                    self.model.blocks,
+                    fuse_qkv=self.fuse_qkv,
+                    device=self.device if stream_quant_from_cpu else None,
+                )
+            elif self.fuse_qkv:
+                for blk in self.model.blocks:
+                    if hasattr(blk, "attn1") and hasattr(blk.attn1, "fuse_projections"):
+                        blk.attn1.fuse_projections()
 
-        self.vae = load_decoder(
-            self.model_dir,
-            device=self.device,
-            channels_last=False,
-            decoder="flashdecoder",
-            checkpoint_path=self.model_dir / "flashdecoder.safetensors",
-        )
-        self.prompt = load_file(self.model_dir / "prompt.safetensors")["positive"]
+            if stream_quant_from_cpu:
+                # Move remaining non-linear modules (norms, embeddings, lq_proj, sr_proj, rope) to GPU
+                # without touching quantized buffer dtypes (w_q int8 / w_s float32 / bias bf16).
+                self.model.to(device=self.device)
+                gc.collect()
+                torch.cuda.empty_cache()
+
+            self.vae = load_decoder(
+                self.model_dir,
+                device=self.device,
+                channels_last=False,
+                decoder="flashdecoder",
+                checkpoint_path=self.model_dir / "flashdecoder.safetensors",
+            )
+            self.prompt = load_file(self.model_dir / "prompt.safetensors")["positive"]
+            if self.device.type == "cuda":
+                gc.collect()
+                torch.cuda.empty_cache()
+        except torch.cuda.OutOfMemoryError as exc:
+            self.model = None
+            self.vae = None
+            self.prompt = None
+            gc.collect()
+            if self.device.type == "cuda":
+                torch.cuda.empty_cache()
+            raise RuntimeError(
+                "CUDA out of memory while loading ReCaVSR-5B 720p upscaler. "
+                "Close other GPU workloads to free VRAM (recommended >= 20 GiB free on RTX 4090 "
+                "or >= 27 GiB on RTX 5090), or switch to `--profile sr528` (540p)."
+            ) from exc
 
         self.deliver_hw: tuple[int, int] | None = None
         self.th = self.tw = self.ph = self.pw = 0
@@ -370,23 +427,48 @@ class ReCaVSR720Upscaler:
         self.pw = self.tw + (-self.tw) % self._token_stride
         self.window = (40, 22) if self.th > self.tw else (22, 40)
 
-        self.tsess = TransformerSession(
-            self.model,
-            self.prompt,
-            self.ph,
-            self.pw,
-            seed=self.seed,
-            window=self.window,
-            compile_blocks=self.compile_blocks,
-            compile_mode=self.compile_mode,
-            native_norms=True,
-        )
-        self.dsess = create_decoder_session(self.vae, compile_decoder=self.compile_decoder)
-        if self.color_fix in ("wavelet", "wavelet_ema") and self.device.type == "cuda":
-            self._compiled_wavelet = torch.compile(self._wavelet_raw, fullgraph=True, dynamic=False)
-        else:
-            self._compiled_wavelet = self._wavelet_raw
-        self.reset()
+        try:
+            self.tsess = TransformerSession(
+                self.model,
+                self.prompt,
+                self.ph,
+                self.pw,
+                seed=self.seed,
+                window=self.window,
+                compile_blocks=self.compile_blocks,
+                compile_mode=self.compile_mode,
+                native_norms=True,
+            )
+            self.dsess = create_decoder_session(self.vae, compile_decoder=self.compile_decoder)
+            if self.color_fix in ("wavelet", "wavelet_ema") and self.device.type == "cuda":
+                try:
+                    self._compiled_wavelet = torch.compile(self._wavelet_raw, fullgraph=True, dynamic=False)
+                except Exception:
+                    self._compiled_wavelet = self._wavelet_raw
+            else:
+                self._compiled_wavelet = self._wavelet_raw
+            self.reset()
+        except torch.cuda.OutOfMemoryError as exc:
+            self.tsess = None
+            self.dsess = None
+            self._compiled_wavelet = None
+            self.deliver_hw = None
+            gc.collect()
+            if self.device.type == "cuda":
+                torch.cuda.empty_cache()
+            raise RuntimeError(
+                f"CUDA out of memory while preparing ReCaVSR-5B for {target[1]}x{target[0]}. "
+                "Free GPU memory or use `--profile sr528` (540p) for non-square / lower-VRAM runs."
+            ) from exc
+        except Exception:
+            self.tsess = None
+            self.dsess = None
+            self._compiled_wavelet = None
+            self.deliver_hw = None
+            gc.collect()
+            if self.device.type == "cuda":
+                torch.cuda.empty_cache()
+            raise
 
     def reset(self) -> None:
         """Reset per-video/per-lap rolling KV, LQ conv, FlashDecoder, wavelet EMA, and buffer state."""
@@ -454,38 +536,52 @@ class ReCaVSR720Upscaler:
         from .recavsr.runtime.flashdecoder import decode_block
 
         valid = int(chunk_u8.shape[0])
-        lq = self._prep_block(chunk_u8, block)
-        latent = self.tsess.step(lq)
-        out_pieces: list[torch.Tensor] = []
-        remaining = valid
-        offset = 0
-        for decoded in decode_block(self.dsess, latent, lq):
-            take = min(remaining, int(decoded.shape[2]))
-            if take > 0:
-                rgb = decoded[:, :, :take, : self.th, : self.tw]
-                if self.color_fix == "wavelet_ema":
-                    piece = self._wavelet_gpu(rgb, chunk_u8[offset : offset + take], use_ema=True)
-                elif self.color_fix == "wavelet":
-                    piece = self._wavelet_gpu(rgb, chunk_u8[offset : offset + take], use_ema=False)
-                elif self.color_fix == "adain":
-                    ref_slice = lq[:, :, offset : offset + take, : self.th, : self.tw]
-                    rgb = self._adain_color_fix(rgb, ref_slice)
-                    piece = (
-                        rgb[0].float().clamp(-1.0, 1.0).add_(1.0).mul_(127.5).round_().to(torch.uint8)
-                        .permute(1, 2, 3, 0).contiguous()
-                    )
-                else:
-                    piece = (
-                        rgb[0].float().clamp(-1.0, 1.0).add_(1.0).mul_(127.5).round_().to(torch.uint8)
-                        .permute(1, 2, 3, 0).contiguous()
-                    )
-                out_pieces.append(piece)
-                offset += take
-                remaining -= take
-        if remaining != 0:
-            raise RuntimeError(f"ReCaVSR FlashDecoder returned too few frames (remaining={remaining})")
-        self.sent += valid
-        return out_pieces[0] if len(out_pieces) == 1 else torch.cat(out_pieces, dim=0)
+        lq = None
+        latent = None
+        try:
+            lq = self._prep_block(chunk_u8, block)
+            latent = self.tsess.step(lq)
+            out_pieces: list[torch.Tensor] = []
+            remaining = valid
+            offset = 0
+            for decoded in decode_block(self.dsess, latent, lq):
+                take = min(remaining, int(decoded.shape[2]))
+                if take > 0:
+                    rgb = decoded[:, :, :take, : self.th, : self.tw]
+                    if self.color_fix == "wavelet_ema":
+                        piece = self._wavelet_gpu(rgb, chunk_u8[offset : offset + take], use_ema=True)
+                    elif self.color_fix == "wavelet":
+                        piece = self._wavelet_gpu(rgb, chunk_u8[offset : offset + take], use_ema=False)
+                    elif self.color_fix == "adain":
+                        ref_slice = lq[:, :, offset : offset + take, : self.th, : self.tw]
+                        rgb = self._adain_color_fix(rgb, ref_slice)
+                        piece = (
+                            rgb[0].float().clamp(-1.0, 1.0).add_(1.0).mul_(127.5).round_().to(torch.uint8)
+                            .permute(1, 2, 3, 0).contiguous()
+                        )
+                    else:
+                        piece = (
+                            rgb[0].float().clamp(-1.0, 1.0).add_(1.0).mul_(127.5).round_().to(torch.uint8)
+                            .permute(1, 2, 3, 0).contiguous()
+                        )
+                    out_pieces.append(piece)
+                    offset += take
+                    remaining -= take
+            if remaining != 0:
+                raise RuntimeError(f"ReCaVSR FlashDecoder returned too few frames (remaining={remaining})")
+            self.sent += valid
+            return out_pieces[0] if len(out_pieces) == 1 else torch.cat(out_pieces, dim=0)
+        except torch.cuda.OutOfMemoryError as exc:
+            self.reset()
+            gc.collect()
+            if self.device.type == "cuda":
+                torch.cuda.empty_cache()
+            raise RuntimeError(
+                f"CUDA out of memory during ReCaVSR-5B 720p upscaling ({self.tw}x{self.th}). "
+                "Free background GPU VRAM or switch to `--profile sr528` (540p)."
+            ) from exc
+        finally:
+            del lq, latent
 
     @torch.inference_mode()
     def push_gpu_u8(self, video_tchw: torch.Tensor | None, *, final: bool = False) -> torch.Tensor | None:
